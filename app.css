@@ -114,3 +114,23 @@ button,input,textarea,select{font-family:inherit}
 .socialLink .youtubeMark{width:23px;height:23px;fill:#ff818c;stroke:none;flex-shrink:0}.socialLink .youtubePlay{fill:#292e3a}
 .socialLink .externalIcon{width:15px;height:15px;stroke:#9caac3;flex-shrink:0}
 @media(max-width:600px){.submissionsPanel{padding:14px}.submissionCard{padding:13px}.submissionLevel{font-size:18px}#socials.socialMenu{width:min(250px,calc(100vw - 90px))}}
+.profileHero{overflow:hidden;border:1px solid #505a70;border-radius:17px;background:linear-gradient(135deg,#292f3b,#20242d);box-shadow:inset 0 2px 0 #d6e3ff50}
+.profileHeroArt{height:clamp(135px,20vw,235px);position:relative;display:flex;overflow:hidden;background:#253044}
+.profileHeroArt.noArt{background:radial-gradient(ellipse at 20% 0%,#546d9b90,transparent 50%),radial-gradient(ellipse at 90% 10%,#4d526e75,transparent 45%),linear-gradient(130deg,#28354a,#202632)}
+.profileHeroArt img{flex:1 1 0;min-width:0;width:0;height:100%;object-fit:cover;object-position:center}
+.profileHeroArt.singleArt{justify-content:center}
+.profileHeroArt.singleArt>img{position:relative;flex:0 1 auto;width:auto;max-width:100%;object-fit:contain}
+.heroBackdrop{position:absolute;inset:-20px;filter:blur(16px);opacity:.65;overflow:hidden}
+.heroBackdrop img{width:100%;height:100%;object-fit:cover}
+.profileHeroArt:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#252a34 0%,#252a3455 23%,transparent 65%);pointer-events:none}
+.profileHeroBody{position:relative;display:flex;align-items:flex-end;gap:16px;margin-top:-38px;padding:0 22px 20px}
+.profileAvatar{width:78px;height:78px;flex-shrink:0;display:grid;place-items:center;border-radius:18px;border:4px solid #252a34;background:linear-gradient(135deg,#6477a0,#394963);box-shadow:0 4px 14px #0005;color:#f0f5ff;font-size:32px;font-weight:850}
+.profileIdentity{min-width:0;padding-bottom:3px}.profileName{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.profileName h1{margin:0;font-size:clamp(24px,4vw,36px);letter-spacing:-.8px;line-height:1.15;overflow-wrap:anywhere}
+.profileSettingsBtn{margin-left:auto;align-self:flex-end;white-space:nowrap;font-size:13px}
+.countryDisplay{display:flex;align-items:center;gap:7px;color:#bac7dd;font-size:14px;font-weight:500;margin-top:5px}
+.countryFlag{font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif;font-size:17px;line-height:1}
+.playerIdentity{min-width:0;display:flex;flex-direction:column}.playerIdentity .countryDisplay{font-size:13px}
+.profileLevelRow{width:100%;display:flex;align-items:center;gap:10px;text-align:left;margin:6px 0;border:1px solid #414a5a;background:#252b35;border-radius:10px}
+.countryForm{border-top:1px solid #475166;margin-top:18px;padding-top:4px}.countryForm select{margin-top:8px}
+@media(max-width:600px){.profileHeroBody{padding:0 12px 14px;gap:9px;flex-wrap:wrap;margin-top:-28px}.profileAvatar{width:60px;height:60px;border-radius:14px;font-size:25px}.profileSettingsBtn{margin-left:0}.profileName h1{font-size:24px}}

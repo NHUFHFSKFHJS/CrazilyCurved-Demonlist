@@ -19,7 +19,7 @@ async function localApi(route,b={}){
   document.getElementById('previewNotice')?.remove();return supabaseApi(route,b);
  }
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
- let pub=x=>({id:x.id,name:x.name,admin:!!x.admin});
+ let pub=x=>({id:x.id,name:x.name,admin:!!x.admin,country:x.country||null});
  let fail=m=>{throw Error(m)};
  if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[]};
  if(route==='register'||route==='login'){
@@ -33,7 +33,10 @@ async function localApi(route,b={}){
  }
  if(route==='logout'){d.current=null;storeDemo();return {ok:true}}
  if(!u)fail('Sign in first.');
- if(route==='password'){
+ if(route==='country'){
+  if(b.country&&!COUNTRY_CODES.includes(b.country))fail('Invalid country.');
+  u.country=b.country||null;
+ }else if(route==='password'){
   if(await localHash(String(b.current),u.salt)!==u.hash)fail('Current password is incorrect.');
   if(typeof b.newPassword!=='string'||b.newPassword.length<8||b.newPassword.length>128)fail('Use 8–128 characters.');
   u.salt=crypto.randomUUID();u.hash=await localHash(b.newPassword,u.salt);

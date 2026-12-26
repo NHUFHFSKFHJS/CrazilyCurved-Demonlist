@@ -44,7 +44,7 @@ async function supabaseApi(route,b={}){
   if(route==='state'){
     let [levels,players,publicRecords,history]=await Promise.all([
       req('/rest/v1/levels?select=*&order=rank.asc'),
-      req('/rest/v1/profiles?select=id,name,admin'),
+      req('/rest/v1/profiles?select=id,name,admin,country'),
       req('/rest/v1/public_records?select=*'),
       req('/rest/v1/level_history?select=*&order=date.desc')
     ]);
@@ -59,6 +59,9 @@ async function supabaseApi(route,b={}){
     return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
+  if(route==='country'){
+    await req('/rest/v1/rpc/set_profile_country','POST',{country_code:b.country||null});return {ok:true};
+  }
   if(route==='password'){
     await req('/auth/v1/token?grant_type=password','POST',{email:sbSession.user.email,password:b.current},SUPABASE_CONFIG.anonKey);
     await req('/auth/v1/user','PUT',{password:b.newPassword});return {ok:true};

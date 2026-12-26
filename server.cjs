@@ -1,4 +1,5 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {COUNTRY_CODES}=require('./country-data.js');
 const {promisify}=require('node:util'),scrypt=promisify(crypto.scrypt);
 const dir=__dirname,dbFile=path.join(dir,'data.json'),port=Number(process.env.PORT||3000);
 let db=fs.existsSync(dbFile)?JSON.parse(fs.readFileSync(dbFile,'utf8')):{users:[],levels:[],records:[]};
@@ -8,7 +9,7 @@ if(!db.users.some(u=>u.admin))console.log('First admin setup code: '+setupToken)
 const id=()=>crypto.randomUUID(),clean=(v,n=200)=>typeof v==='string'?v.trim().slice(0,n):'';
 async function hash(p){let salt=crypto.randomBytes(16).toString('hex');return salt+':'+(await scrypt(p,salt,64)).toString('hex')}
 async function verify(p,h){try{let [s,k]=h.split(':');return crypto.timingSafeEqual(Buffer.from(k,'hex'),await scrypt(p,s,64))}catch{return false}}
-const publicUser=u=>({id:u.id,name:u.name,admin:!!u.admin});
+const publicUser=u=>({id:u.id,name:u.name,admin:!!u.admin,country:u.country||null});
 function issue(res,u){let t=crypto.randomBytes(32).toString('hex');sessions.set(t,{uid:u.id,expires:Date.now()+86400000});res.setHeader('Set-Cookie','cc_session='+t+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400')}
 function safeUrl(v){if(!v)return '';try{let u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}}
 function fail(msg,status=400){throw Object.assign(Error(msg),{status})}
@@ -21,12 +22,12 @@ if(!['localhost','127.0.0.1'].includes(host))fail('Local access only.',403);
 let url=new URL(req.url,'http://'+req.headers.host),token=(req.headers.cookie||'').match(/(?:^|;\s*)cc_session=([a-f0-9]+)/)?.[1],session=sessions.get(token);
 let user=session&&session.expires>Date.now()?db.users.find(u=>u.id===session.uid):null;
 if(!url.pathname.startsWith('/api/')){
-let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/base.css':'base.css','/app.css':'app.css'};
+let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/base.css':'base.css','/app.css':'app.css'};
 let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
 let accepted=db.records.filter(r=>r.status==='accepted');
-return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name})=>({id,name})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[]})}
+return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name,country})=>({id,name,country})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[]})}
 if(req.method!=='POST')fail('Method not allowed',405);
 if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Invalid origin',403);
 if(!req.headers['content-type']?.startsWith('application/json'))fail('JSON required',415);
@@ -47,6 +48,9 @@ user={id:id(),name,password,admin:false};db.users.push(user);save();
 issue(res,user);return send(res,200,{ok:true})}
 if(route==='/api/logout'){sessions.delete(token);res.setHeader('Set-Cookie','cc_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');return send(res,200,{ok:true})}
 if(!user)fail('Sign in first.',401);
+if(route==='/api/country'){
+if(b.country&&!COUNTRY_CODES.includes(b.country))fail('Invalid country.');
+user.country=b.country||null;save();return send(res,200,{ok:true})}
 if(route==='/api/password'){
 let p=typeof b.newPassword==='string'?b.newPassword:'';
 if(p.length<8||p.length>128||typeof b.current!=='string'||b.current.length>128)fail('New password must have 8–128 characters.');

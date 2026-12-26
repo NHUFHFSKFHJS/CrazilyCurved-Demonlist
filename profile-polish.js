@@ -1,0 +1,48 @@
+function countryDisplay(code){
+  return COUNTRY_CODES.includes(code)?'<span class="countryDisplay"><span class="countryFlag" aria-hidden="true">'+countryFlag(code)+'</span>'+esc(countryName(code))+'</span>':'';
+}
+function polishedProfilePage(id){
+  let p=player(id);if(!p)return '<p>Profile not found.</p>';
+  let records=best(id),rank=ranked().findIndex(x=>x.id===id)+1;
+  let thumbnails=records.slice(0,6).map(r=>level(r.levelId)).filter(l=>l.thumbnail).map(l=>l.thumbnail);
+  let art=thumbnails.map(src=>'<img src="'+esc(src)+'" alt="">').join('');
+  let backdrop=thumbnails.length===1?'<div class="heroBackdrop"><img src="'+esc(thumbnails[0])+'" alt=""></div>':'';
+  let own=state.user?.id===id;
+  return '<section class="profileHero"><div class="profileHeroArt '+(art?'hasArt':'noArt')+(thumbnails.length===1?' singleArt':'')+'">'+backdrop+art+'</div>'+
+    '<div class="profileHeroBody"><div class="profileAvatar">'+esc(p.name[0].toUpperCase())+'</div>'+
+    '<div class="profileIdentity"><div class="profileName">'+(rank?'<span class="rank">#'+rank+'</span>':'')+'<h1>'+esc(p.name)+'</h1></div>'+
+    (countryDisplay(p.country)||(own?'<span class="hint">Country not set</span>':''))+'</div>'+
+    (own?'<button class="profileSettingsBtn" data-action="settings">Profile settings</button>':'')+'</div></section>'+
+    '<div class="profilegrid"><div><div class="surface"><h2>Completed levels</h2>'+
+    (records.length?records.map(r=>{let l=level(r.levelId);return '<button class="profileLevelRow" data-open-level="'+l.rank+'"><span class="rank">#'+l.rank+'</span><b>'+esc(l.name)+'</b><span class="spacer"></span><span class="hint">100%</span> ›</button>'}).join(''):'<p class="hint">No accepted completions yet.</p>')+'</div></div>'+
+    '<div><div class="surface"><div class="small">TOTAL SCORE</div><h2>'+points(total(id))+' pts</h2></div>'+
+    '<div class="surface"><div class="small">HARDEST COMPLETED</div>'+(records.length?thumb(level(records[0].levelId))+'<h3>'+esc(level(records[0].levelId).name)+'</h3>':'<p class="hint">No completed levels.</p>')+'</div></div></div>';
+}
+function polishedPlayerPage(){
+  let rankedPlayers=ranked(),list=rankedPlayers.filter(p=>p.name.toLowerCase().includes(query));
+  return head('Player Leaderboard','Rankings of the most accomplished demon slayers.')+toolbar('Search players')+
+    (list.length?list.map(p=>'<button class="playerrow" data-profile="'+esc(p.id)+'"><span class="medal">#'+(rankedPlayers.findIndex(x=>x.id===p.id)+1)+'</span>'+
+      '<span class="avatar">'+esc(p.name[0].toUpperCase())+'</span><span class="playerIdentity"><span class="playername">'+esc(p.name)+'</span>'+countryDisplay(p.country)+'</span>'+
+      '<span class="score">'+points(total(p.id))+'<div class="small">PTS</div></span> ›</button>').join(''):
+      '<div class="surface hint">No matching players with accepted completions yet.</div>');
+}
+function initCountrySettings(){
+  let pass=$('passForm');if(!pass||!state.user)return;
+  let form=document.createElement('form');form.id='countryForm';form.className='countryForm';
+  form.innerHTML='<label class="fieldlabel" for="countrySearch">Country</label><input class="forminput" id="countrySearch" type="search" placeholder="Search countries">'+
+    '<select class="forminput" id="countrySelect" aria-label="Choose country"></select>'+
+    '<p class="hint">Your chosen country appears on your public profile and leaderboard.</p>'+
+    '<button class="primary" type="submit">Save country</button>';
+  pass.insertAdjacentElement('afterend',form);
+  let selected=state.user.country||'',options=countryOptions(),search=$('countrySearch'),select=$('countrySelect');
+  function fill(q){
+    let matches=options.filter(o=>(o.name+' '+o.code).toLowerCase().includes(q.toLowerCase()));
+    if(selected&&!matches.some(o=>o.code===selected))matches.unshift(options.find(o=>o.code===selected));
+    select.innerHTML='<option value="">No country selected</option>'+matches.filter(Boolean).map(o=>'<option value="'+o.code+'">'+countryFlag(o.code)+' '+esc(o.name)+'</option>').join('');
+    select.value=[...select.options].some(o=>o.value===selected)?selected:'';
+  }
+  fill('');search.oninput=()=>fill(search.value);select.onchange=()=>{selected=select.value};
+  form.onsubmit=e=>{e.preventDefault();perform(async()=>{
+    await api('country',{country:select.value});$('modal').close();await refresh();toast('Country saved.');
+  })};
+}

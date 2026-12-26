@@ -1,8 +1,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=__dirname,docs=path.join(root,'docs');fs.mkdirSync(docs,{recursive:true});
-for(let f of ['base.css','app.css'])fs.copyFileSync(path.join(root,f),path.join(docs,f));
+for(let f of ['base.css','app.css','level-detail.js'])fs.copyFileSync(path.join(root,f),path.join(docs,f));
 let html=fs.readFileSync(path.join(root,'index.html'),'utf8')
- .replaceAll('href="/','href="./').replace('src="/app.js"','src="./supabase-config.js"></script><script src="./supabase-api.js"></script><script src="./local-api.js"></script><script src="./app.js"')
+ .replaceAll('href="/','href="./').replace('src="/app.js"','src="./supabase-config.js"></script><script src="./supabase-api.js"></script><script src="./local-api.js"></script><script src="./app.js"').replaceAll('src="/','src="./')
  .replace('<main id="main">','<div class="previewNotice">GitHub Pages preview · Accounts, levels and reviews stay in this browser. Use a throwaway password.</div><main id="main">');
 if(/url:\s*['"]https:\/\//.test(fs.readFileSync(path.join(root,'supabase-config.js'),'utf8'))){
  html=html.replace(/<div class="previewNotice">[^<]*<\/div>/,'');

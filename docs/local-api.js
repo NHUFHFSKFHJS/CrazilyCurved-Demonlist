@@ -21,7 +21,7 @@ async function localApi(route,b={}){
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
  let pub=x=>({id:x.id,name:x.name,admin:!!x.admin});
  let fail=m=>{throw Error(m)};
- if(route==='state')return {user:u?pub(u):null,levels:d.levels,players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[]};
+ if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[]};
  if(route==='register'||route==='login'){
   let name=String(b.name||'').trim(),p=String(b.password||''),x=d.users.find(x=>x.name.toLowerCase()===name.toLowerCase());
   if(route==='register'){
@@ -47,7 +47,9 @@ async function localApi(route,b={}){
  }else if(route==='level'){
   if(!Number.isInteger(b.rank)||b.rank<1||b.rank>100||!b.name||!Number.isFinite(b.points)||b.points<0)fail('Check level details.');
   if(d.levels.some(l=>l.rank===b.rank&&l.id!==b.id))fail('Rank already occupied.');
-  let x=d.levels.find(l=>l.id===b.id),l={id:x?.id||crypto.randomUUID(),rank:b.rank,name:String(b.name).slice(0,100),creator:String(b.creator||''),verifier:String(b.verifier||''),points:b.points,thumbnail:/^https:\/\//i.test(b.thumbnail||'')?b.thumbnail:''};
+  let x=d.levels.find(l=>l.id===b.id),l={id:x?.id||crypto.randomUUID(),rank:b.rank,name:String(b.name).slice(0,100),creator:String(b.creator||''),verifier:String(b.verifier||''),points:b.points,thumbnail:/^https:\/\//i.test(b.thumbnail||'')?b.thumbnail:'',
+    gd_id:b.gd_id||'',copy_password:b.copy_password||'',duration:b.duration||'',object_count:b.object_count??null,game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
+  if(!x||x.rank!==l.rank||x.points!==l.points)(d.history??=[]).push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()});
   if(x)Object.assign(x,l);else d.levels.push(l);
  }else if(route==='promote'){
   let x=d.users.find(x=>x.name.toLowerCase()===String(b.name).toLowerCase());if(!x)fail('User not found.');x.admin=true;

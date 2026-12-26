@@ -13,7 +13,17 @@ async function refresh(){state=await api('state');render()}
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3500)}
 function closeMenus(){document.querySelectorAll('.dropdown').forEach(m=>m.hidden=true)}
-function go(p,id=''){page=p;profileId=id;query='';closeMenus();render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(p,id=''){
+  if(p==='level'){detailTab='records';playingVideo=false;history.pushState({page:p,id},'','#level/'+Number(id))}
+  else if(location.hash.startsWith('#level/'))history.pushState({page:p,id},'',location.pathname+location.search);
+  page=p;profileId=id;query='';closeMenus();render();window.scrollTo({top:0,behavior:'smooth'})
+}
+function restoreLevelRoute(){
+  let m=location.hash.match(/^#level\/(\d{1,3})$/),n=Number(m?.[1]);
+  page=m&&n>=1&&n<=100?'level':'list';profileId=page==='level'?String(n):'';
+  detailTab='records';playingVideo=false;render();
+}
+window.addEventListener('popstate',restoreLevelRoute);
 function modal(html){$('modal').innerHTML=html+'<div class="actions"><button data-action="close">Close</button></div>';if(!$('modal').open)$('modal').showModal()}
 function field(label,id,type='text',value='',extra=''){return '<label class="fieldlabel" for="'+id+'">'+label+'</label><input class="forminput" id="'+id+'" type="'+type+'" value="'+esc(value)+'" '+extra+'>'}
 function head(title,sub){return '<div class="pagehead"><h1>'+title+'</h1><div class="sub">'+sub+'</div></div>'}
@@ -36,7 +46,7 @@ function levelOptions(q){return state.levels.slice().sort((a,b)=>a.rank-b.rank).
 function adminPage(){if(!state.user?.admin)return head('Admin panel','Admin access required.');
 return head('Admin panel','Manage levels and review submitted records.')+'<div class="actions"><button class="primary" data-action="newLevel">＋ Add level</button><button data-action="promote">Grant admin access</button></div><div class="surface" style="margin-top:16px"><h2>Levels</h2>'+(state.levels.length?state.levels.slice().sort((a,b)=>a.rank-b.rank).map(l=>'<div class="voteitem"><span class="name">#'+l.rank+' '+esc(l.name)+'</span><button data-edit-level="'+l.id+'">Edit</button></div>').join(''):'<p class="hint">No levels added yet.</p>')+'</div><h2 style="margin-top:22px">Record reviews</h2>'+(state.pending.length?state.pending.slice().reverse().map(r=>'<div class="surface review"><b>'+esc(player(r.userId)?.name||'Player')+' · '+esc(level(r.levelId)?.name||'Level')+' · '+r.progress+'%</b><p class="hint">'+esc(r.status)+' · '+esc(r.notes)+'</p><a href="'+esc(r.video)+'" target="_blank" rel="noopener noreferrer">Watch video ↗</a><label class="fieldlabel" for="comment-'+r.id+'">Review comment</label><textarea id="comment-'+r.id+'" maxlength="2000" placeholder="Explain a rejection or congratulate the player.">'+esc(r.comment)+'</textarea><div class="actions"><button data-review="'+r.id+'" data-status="accepted">Accept</button><button data-review="'+r.id+'" data-status="rejected">Reject</button></div></div>').join(''):'<div class="surface hint">No submissions to review.</div>')}
 function render(){let acct=$('account');acct.innerHTML=state.user?'<button data-menu="user">'+esc(state.user.name)+' ▾</button><div class="dropdown" id="user" hidden><button data-profile="'+state.user.id+'">View profile</button><button data-action="settings">Settings</button>'+(state.user.admin?'<button data-page="admin">Admin panel</button>':'')+'<button data-action="logout">Sign out</button></div>':'<button data-action="login">Sign In</button>';
-let main=$('main');main.className=page==='profile'?'wide':'';main.innerHTML=page==='list'?listPage():page==='players'?playerPage():page==='profile'?profilePage(profileId):page==='submit'?submitPage():page==='admin'?adminPage():'';
+let main=$('main');main.className=page==='profile'||page==='level'?'wide':'';main.innerHTML=page==='list'?listPage():page==='players'?playerPage():page==='profile'?profilePage(profileId):page==='level'?detailPage(profileId):page==='submit'?submitPage():page==='admin'?adminPage():'';
 if($('search'))$('search').oninput=e=>{let pos=e.target.selectionStart;query=e.target.value.toLowerCase();render();$('search')?.focus();$('search')?.setSelectionRange(pos,pos)};
 if($('levelSearch'))$('levelSearch').oninput=e=>$('levelChoice').innerHTML='<option value="">Choose a level</option>'+levelOptions(e.target.value.toLowerCase());
 if($('submitForm'))$('submitForm').onsubmit=async e=>{e.preventDefault();await perform(async()=>{await api('submit',{levelId:$('levelChoice').value,progress:Number($('progress').value),video:$('video').value,notes:$('notes').value,agree:$('agree').checked});await refresh();toast('Record submitted for review.')})};
@@ -48,8 +58,7 @@ function settings(){modal('<h2>Profile settings</h2><form id="passForm">'+field(
 $('passForm').onsubmit=e=>{e.preventDefault();perform(async()=>{await api('password',{current:$('current').value,newPassword:$('newPass').value});$('modal').close();toast('Password changed.')})};
 $('snowSetting').onchange=e=>{snow=e.target.checked;drawSnow()};
 if($('claimForm'))$('claimForm').onsubmit=e=>{e.preventDefault();perform(async()=>{await api('claim',{code:$('code').value});$('modal').close();await refresh();toast('Admin access enabled.')})}}
-function levelEditor(id){let l=level(id)||{};modal('<h2>'+(id?'Edit level':'Add level')+'</h2><form id="levelForm">'+field('Rank','rank','number',l.rank||1,'min="1" max="100" required')+field('Level name','levelName','text',l.name||'','required maxlength="100"')+field('Creator','creator','text',l.creator||'')+field('Verifier','verifier','text',l.verifier||'')+field('Points','levelPoints','number',l.points||0,'min="0" step="0.01" required')+field('Thumbnail HTTPS URL (optional)','thumbnail','url',l.thumbnail||'')+'<div class="actions"><button class="primary">Save level</button></div></form>');
-$('levelForm').onsubmit=e=>{e.preventDefault();perform(async()=>{await api('level',{id,rank:Number($('rank').value),name:$('levelName').value,creator:$('creator').value,verifier:$('verifier').value,points:Number($('levelPoints').value),thumbnail:$('thumbnail').value});$('modal').close();await refresh();toast('Level saved.')})}}
+function levelEditor(id){return detailedLevelEditor(id)}
 document.addEventListener('click',e=>{
 let b=e.target.closest('button,a');if(!b){closeMenus();return}
 if(b.dataset.menu){let m=$(b.dataset.menu),was=m.hidden;closeMenus();m.hidden=!was;return}
@@ -57,7 +66,7 @@ closeMenus();
 if(b.dataset.page)return go(b.dataset.page);
 if(b.dataset.profile)return go('profile',b.dataset.profile);
 if(b.dataset.view){view=b.dataset.view;return render()}
-if(b.dataset.level){let l=state.levels.find(l=>l.rank===Number(b.dataset.level));return modal('<h2>#'+b.dataset.level+' · '+esc(l?.name||'Empty slot')+'</h2>'+(l?thumb(l)+'<p>Creator: '+esc(l.creator||'Unknown')+'</p><p>Verifier: '+esc(l.verifier||'Unknown')+'</p><p>'+points(l.points)+' pts</p>':'<p class="hint">This slot is empty.</p>')+(state.user?.admin?'<button data-edit-level="'+(l?.id||'')+'" data-rank="'+b.dataset.level+'">Edit slot</button>':''))}
+if(b.dataset.level)return go('level',b.dataset.level);
 if(b.hasAttribute('data-edit-level')){let id=b.dataset.editLevel;levelEditor(id);if(!id&&b.dataset.rank)$('rank').value=b.dataset.rank;return}
 if(b.dataset.review)return perform(async()=>{await api('review',{id:b.dataset.review,status:b.dataset.status,comment:$('comment-'+b.dataset.review).value});await refresh();toast('Review saved.')});
 switch(b.dataset.action){
@@ -112,4 +121,5 @@ function drawSnow(){
   window.addEventListener('resize',resizeSnow);snowFrame=requestAnimationFrame(frame);
 }
 
+let initialRoute=location.hash.match(/^#level\/(\d{1,3})$/);if(initialRoute&&Number(initialRoute[1])>=1&&Number(initialRoute[1])<=100){page='level';profileId=initialRoute[1]}
 drawSnow();refresh().catch(()=>toast('Could not connect to the server.'));

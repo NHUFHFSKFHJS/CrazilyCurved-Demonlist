@@ -42,17 +42,18 @@ async function supabaseApi(route,b={}){
     return {ok:true};
   }
   if(route==='state'){
-    let [levels,players,publicRecords]=await Promise.all([
+    let [levels,players,publicRecords,history]=await Promise.all([
       req('/rest/v1/levels?select=*&order=rank.asc'),
       req('/rest/v1/profiles?select=id,name,admin'),
-      req('/rest/v1/public_records?select=*')
+      req('/rest/v1/public_records?select=*'),
+      req('/rest/v1/level_history?select=*&order=date.desc')
     ]);
     let user=players.find(p=>p.id===sbSession?.user?.id)||null,own=[],pending=[];
     if(user){
       own=(await req('/rest/v1/records?select=*&user_id=eq.'+user.id)).map(sbRecord);
       if(user.admin)pending=(await req('/rest/v1/records?select=*&order=date.desc')).map(sbRecord);
     }
-    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),own,pending};
+    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
   if(route==='password'){
@@ -67,7 +68,9 @@ async function supabaseApi(route,b={}){
     if(!rows?.length)throw Error('Review was not saved. Check admin access.');return {ok:true};
   }
   if(route==='level'){
-    let row={rank:b.rank,name:b.name,creator:b.creator,verifier:b.verifier,points:b.points,thumbnail:b.thumbnail||''};
+    let row={rank:b.rank,name:b.name,creator:b.creator,verifier:b.verifier,points:b.points,thumbnail:b.thumbnail||'',
+      gd_id:b.gd_id||'',copy_password:b.copy_password||'',duration:b.duration||'',object_count:b.object_count??null,
+      game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
     let rows=await req('/rest/v1/levels'+(b.id?'?id=eq.'+encodeURIComponent(b.id):''),b.id?'PATCH':'POST',row);
     if(!rows?.length)throw Error('Level was not saved. Check admin access.');return {ok:true};
   }

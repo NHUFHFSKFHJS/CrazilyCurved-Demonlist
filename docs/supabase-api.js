@@ -42,11 +42,12 @@ async function supabaseApi(route,b={}){
     return {ok:true};
   }
   if(route==='state'){
-    let [levels,players,publicRecords,history]=await Promise.all([
+    let [levels,players,publicRecords,history,verifierLinks]=await Promise.all([
       req('/rest/v1/levels?select=*&order=rank.asc'),
       req('/rest/v1/profiles?select=id,name,admin,country,avatar_url'),
       req('/rest/v1/public_records?select=*'),
-      req('/rest/v1/level_history?select=*&order=date.desc')
+      req('/rest/v1/level_history?select=*&order=date.desc'),
+      req('/rest/v1/verifier_links?select=verifier_key,user_id')
     ]);
     let user=players.find(p=>p.id===sbSession?.user?.id)||null,own=[],pending=[],audit=[];
     if(user){
@@ -56,9 +57,10 @@ async function supabaseApi(route,b={}){
         audit=await req('/rest/v1/record_audit?select=*&order=date.desc&limit=50');
       }
     }
-    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit};
+    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit,verifierLinks};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
+  if(route==='linkVerifier'){await req('/rest/v1/rpc/link_verifier','POST',{verifier_name:b.verifier,target_name:b.name});return {ok:true}}
   if(route==='avatar'||route==='avatarUpload'){
     let uid=sbSession.user.id,base=SUPABASE_CONFIG.url.replace(/\/$/,''),
       path=uid+'/avatar.webp',headers={apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+sbSession.access_token};

@@ -9,7 +9,7 @@ function best(id){let m=new Map();for(let r of completed(id))if(level(r.levelId)
 function total(id){return best(id).reduce((s,r)=>s+level(r.levelId).points,0)}
 function ranked(){return state.players.filter(p=>best(p.id).length).sort((a,b)=>total(b.id)-total(a.id)||a.name.localeCompare(b.name))}
 async function api(route,data){return localApi(route,data)}
-async function refresh(){state=await api('state');render()}
+async function refresh(){state=addVerifierProfiles(await api('state'));render()}
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3500)}
 function closeMenus(){document.querySelectorAll('.dropdown').forEach(m=>m.hidden=true);document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'))}

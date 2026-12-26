@@ -23,12 +23,12 @@ if(!['localhost','127.0.0.1'].includes(host))fail('Local access only.',403);
 let url=new URL(req.url,'http://'+req.headers.host),token=(req.headers.cookie||'').match(/(?:^|;\s*)cc_session=([a-f0-9]+)/)?.[1],session=sessions.get(token);
 let user=session&&session.expires>Date.now()?db.users.find(u=>u.id===session.uid):null;
 if(!url.pathname.startsWith('/api/')){
-let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/base.css':'base.css','/app.css':'app.css'};
+let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/verifier-profiles.js':'verifier-profiles.js','/base.css':'base.css','/app.css':'app.css'};
 let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
 let accepted=db.records.filter(r=>r.status==='accepted');
-return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name,country,avatar_url})=>({id,name,country,avatar_url})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[]})}
+return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name,country,avatar_url})=>({id,name,country,avatar_url})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[],verifierLinks:db.verifierLinks||[]})}
 if(req.method!=='POST')fail('Method not allowed',405);
 if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Invalid origin',403);
 if(!req.headers['content-type']?.startsWith('application/json'))fail('JSON required',415);
@@ -93,7 +93,15 @@ list_percent:b.list_percent??null,list_points:b.list_points??null};
 if(existing)Object.assign(existing,l);else db.levels.push(l);
 if(changed)(db.history??=[]).push({level_id:l.id,rank,points,date:new Date().toISOString()});
 save();return send(res,200,{ok:true})}
-if(route==='/api/promote'){
+if(route==='/api/linkVerifier'){
+let key=clean(b.verifier,100).toLowerCase(),name=clean(b.name,32).toLowerCase();
+if(!key||!db.levels.some(l=>String(l.verifier||'').trim().toLowerCase()===key))fail('Verifier not found.');
+let target=name?db.users.find(u=>u.name.toLowerCase()===name):null;
+if(name&&!target)fail('Account not found.');
+db.verifierLinks=(db.verifierLinks||[]).filter(x=>x.verifier_key!==key);
+if(target){if(db.verifierLinks.some(x=>x.user_id===target.id))fail('Account already linked.');db.verifierLinks.push({verifier_key:key,user_id:target.id})}
+save();return send(res,200,{ok:true})}
+if(route==='/api/promote'){ 
 let target=db.users.find(u=>u.name.toLowerCase()===clean(b.name,32).toLowerCase());if(!target)fail('User not found.');
 target.admin=true;save();return send(res,200,{ok:true})}
 fail('Not found',404);

@@ -18,9 +18,10 @@ function polishedProfilePage(id){
     '<div class="profileHeroBody"><div class="profileAvatar">'+avatarContents(p)+'</div>'+
     '<div class="profileIdentity"><div class="profileName">'+(rank?'<span class="rank">#'+rank+'</span>':'')+'<h1>'+esc(p.name)+'</h1></div>'+
     (countryDisplay(p.country)||(own?'<span class="hint">Country not set</span>':''))+'</div>'+
+    (p.verifierOnly?'<span class="hint">Verifier profile · unclaimed</span>':'')+
     (own?'<button class="profileSettingsBtn" data-action="settings">Profile settings</button>':'')+'</div></section>'+
     '<div class="profilegrid"><div><div class="surface"><h2>Completed levels</h2>'+
-    (records.length?'<div class="profileLevelList">'+records.map(r=>{let l=level(r.levelId);return '<button class="profileLevelRow" data-open-level="'+l.rank+'"><span class="rank">#'+l.rank+'</span><span class="profileLevelInfo"><span class="profileLevelName">'+esc(l.name)+'</span><span class="profilePercent">100%</span></span>'+profileChevron()+'</button>'}).join('')+'</div>':'<p class="hint">No accepted completions yet.</p>')+'</div></div>'+
+    (records.length?'<div class="profileLevelList">'+records.map(r=>{let l=level(r.levelId);return '<button class="profileLevelRow" data-open-level="'+l.rank+'"><span class="rank">#'+l.rank+'</span><span class="profileLevelInfo"><span class="profileLevelName">'+esc(l.name)+(r.verification?' <small class="hint">· Verified</small>':'')+'</span><span class="profilePercent">100%</span></span>'+profileChevron()+'</button>'}).join('')+'</div>':'<p class="hint">No accepted completions yet.</p>')+'</div></div>'+
     '<div class="profileSide"><div class="surface profileScore"><div class="profileStatIcon">'+profileStatIcon('score')+'</div><div><div class="profileStatLabel">Total score</div><strong>'+points(total(id))+' <small>pts</small></strong></div></div>'+
     '<div class="surface profileHardest"><div class="profileStatHeading"><span class="profileStatIcon">'+profileStatIcon('trophy')+'</span><h2>Hardest completed</h2></div>'+
     (hardest?'<button class="hardestPreview" data-open-level="'+hardest.rank+'">'+(hardest.thumbnail?'<img src="'+esc(hardest.thumbnail)+'" alt="">':'<span class="hardestFallback">◇</span>')+

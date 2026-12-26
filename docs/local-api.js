@@ -21,7 +21,7 @@ async function localApi(route,b={}){
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
  let pub=x=>({id:x.id,name:x.name,admin:!!x.admin,country:x.country||null,avatar_url:x.avatar_url||null});
  let fail=m=>{throw Error(m)};
- if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[]};
+ if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[],verifierLinks:d.verifierLinks||[]};
  if(route==='register'||route==='login'){
   let name=String(b.name||'').trim(),p=String(b.password||''),x=d.users.find(x=>x.name.toLowerCase()===name.toLowerCase());
   if(route==='register'){
@@ -65,7 +65,15 @@ async function localApi(route,b={}){
     gd_id:b.gd_id||'',copy_password:b.copy_password??x?.copy_password??'',duration:b.duration||'',object_count:b.object_count??x?.object_count??null,game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
   if(!x||x.rank!==l.rank||x.points!==l.points)(d.history??=[]).push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()});
   if(x)Object.assign(x,l);else d.levels.push(l);
- }else if(route==='promote'){
+ }else if(route==='linkVerifier'){
+  let key=String(b.verifier||'').trim().toLowerCase(),name=String(b.name||'').trim().toLowerCase();
+  if(!key||!d.levels.some(l=>String(l.verifier||'').trim().toLowerCase()===key))fail('Verifier not found.');
+  let target=name?d.users.find(x=>x.name.toLowerCase()===name):null;
+  if(name&&!target)fail('Account not found.');
+  let links=(d.verifierLinks||[]).filter(x=>x.verifier_key!==key);
+  if(target&&links.some(x=>x.user_id===target.id))fail('Account already linked.');
+  if(target)links.push({verifier_key:key,user_id:target.id});d.verifierLinks=links;
+ }else if(route==='promote'){ 
   let x=d.users.find(x=>x.name.toLowerCase()===String(b.name).toLowerCase());if(!x)fail('User not found.');x.admin=true;
  }else fail('Unavailable in preview.');
  storeDemo();return {ok:true};

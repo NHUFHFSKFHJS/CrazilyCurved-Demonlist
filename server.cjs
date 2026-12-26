@@ -1,3 +1,4 @@
+const {planRankChange}=require('./rank-order.js');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {COUNTRY_CODES}=require('./country-data.js');
 const {promisify}=require('node:util'),scrypt=promisify(crypto.scrypt);
@@ -22,7 +23,7 @@ if(!['localhost','127.0.0.1'].includes(host))fail('Local access only.',403);
 let url=new URL(req.url,'http://'+req.headers.host),token=(req.headers.cookie||'').match(/(?:^|;\s*)cc_session=([a-f0-9]+)/)?.[1],session=sessions.get(token);
 let user=session&&session.expires>Date.now()?db.users.find(u=>u.id===session.uid):null;
 if(!url.pathname.startsWith('/api/')){
-let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/base.css':'base.css','/app.css':'app.css'};
+let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/base.css':'base.css','/app.css':'app.css'};
 let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
@@ -82,7 +83,8 @@ if(route==='/api/level'){
 let rank=Number(b.rank),name=clean(b.name,100),points=Number(b.points);
 if(!Number.isInteger(rank)||rank<1||rank>100||!name||!Number.isFinite(points)||points<0)fail('Enter a rank from 1–100, a name and nonnegative points.');
 let existing=db.levels.find(l=>l.id===b.id),occupied=db.levels.find(l=>l.rank===rank&&l.id!==b.id);
-if(occupied)fail('That rank is already occupied.');
+let moves=planRankChange(db.levels,rank,b.id);
+for(let m of moves){let x=db.levels.find(l=>l.id===m.id);x.rank=m.rank;(db.history??=[]).push({level_id:x.id,rank:x.rank,points:x.points,date:new Date().toISOString()})}
 let changed=!existing||existing.rank!==rank||existing.points!==points;
 let l={id:existing?.id||id(),rank,name,creator:clean(b.creator,100),verifier:clean(b.verifier,100),points,thumbnail:safeUrl(clean(b.thumbnail,500)),
 gd_id:clean(b.gd_id,30),copy_password:clean(b.copy_password??existing?.copy_password,50),duration:clean(b.duration,30),object_count:b.object_count===undefined?(existing?.object_count??null):Number.isInteger(b.object_count)&&b.object_count>=0?b.object_count:null,

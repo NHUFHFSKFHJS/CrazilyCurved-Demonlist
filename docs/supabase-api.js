@@ -102,8 +102,7 @@ async function supabaseApi(route,b={}){
     let row={rank:b.rank,name:b.name,creator:b.creator,verifier:b.verifier,points:b.points,thumbnail:b.thumbnail||'',
       gd_id:b.gd_id||'',duration:b.duration||'',
       game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
-    let rows=await req('/rest/v1/levels'+(b.id?'?id=eq.'+encodeURIComponent(b.id):''),b.id?'PATCH':'POST',row);
-    if(!rows?.length)throw Error('Level was not saved. Check admin access.');return {ok:true};
+    await req('/rest/v1/rpc/save_ranked_level','POST',{target_id:b.id||null,details:row});return {ok:true};
   }
   if(route==='promote'){await req('/rest/v1/rpc/grant_admin','POST',{target_name:b.name});return {ok:true}};
   throw Error('Unavailable.');

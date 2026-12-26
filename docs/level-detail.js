@@ -10,19 +10,11 @@ function youtubeId(url){
     return /^[\w-]{11}$/.test(id)?id:'';
   }catch{return ''}
 }
-function savedRanks(){
-  try{return JSON.parse(localStorage.getItem('cc-saved-levels-'+(state.user?.id||'guest'))||'[]')}catch{return []}
-}
-function toggleSaved(rank){
-  let a=savedRanks();a=a.includes(rank)?a.filter(n=>n!==rank):[...a,rank];
-  try{localStorage.setItem('cc-saved-levels-'+(state.user?.id||'guest'),JSON.stringify(a))}catch{}
-  render();toast(a.includes(rank)?'Level saved on this device.':'Level removed from saved levels.');
-}
 function detailPage(rank){
   rank=Number(rank);let l=levelAt(rank),section=rank<=75?'Main list':'Extended list';
   let nav='<div class="detailnav"><button data-open-level="'+(rank-1)+'" '+(rank<=1?'disabled':'')+' aria-label="Previous level">‹</button><span class="rank">#'+rank+'</span><button data-open-level="'+(rank+1)+'" '+(rank>=100?'disabled':'')+' aria-label="Next level">›</button></div>';
   if(!l)return '<div class="levelpage"><button data-back-list>← Back to list</button><div class="detailtitle">'+nav+'<h1>Empty slot</h1></div><div class="surface"><p class="hint">No level has been placed here yet.</p>'+(state.user?.admin?'<button class="primary" data-edit-level="" data-rank="'+rank+'">Add level</button>':'')+'</div></div>';
-  let vid=youtubeId(l.video_url),saved=savedRanks().includes(rank);
+  let vid=youtubeId(l.video_url);
   let records=state.records.filter(r=>r.levelId===l.id).sort((a,b)=>b.progress-a.progress||String(a.date).localeCompare(String(b.date)));
   let history=(state.history||[]).filter(h=>h.level_id===l.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   let complete=records.filter(r=>r.progress===100).length;
@@ -38,7 +30,7 @@ function detailPage(rank){
     (l.description?'<p class="leveldesc">'+esc(l.description)+'</p>':'')+
     '<div class="detailcolumns"><div><div class="videopanel">'+poster+'</div><div class="detailactions">'+
     (l.gd_id&&/^\d+$/.test(l.gd_id)?'<a class="softbutton" href="https://gdbrowser.com/'+l.gd_id+'" target="_blank" rel="noopener noreferrer">↗ GD Browser</a>':'<button disabled>↗ GD Browser</button>')+
-    '<button data-save-level="'+rank+'">'+(saved?'✓ Saved':'♧ Save')+'</button>'+(state.user?.admin?'<button data-edit-level="'+esc(l.id)+'">Edit level</button>':'')+'</div>'+
+    (state.user?.admin?'<button data-edit-level="'+esc(l.id)+'">Edit level</button>':'')+'</div>'+
     '<div class="detailtabs"><button data-detail-tab="records" class="'+(detailTab==='records'?'selected':'')+'">♜ Records <span>'+records.length+'</span></button><button data-detail-tab="history" class="'+(detailTab==='history'?'selected':'')+'">⌁ Placement history</button></div>'+tabContent+'</div>'+
     '<aside><div class="surface levelstats"><div class="statlabel">LEVEL DETAILS</div>'+row('ID',l.gd_id,true)+row('Length',l.duration)+row('Version',l.game_version)+'</div>'+
     score('TOTAL SCORE (100%)',l.points)+(l.list_percent!=null&&l.list_points!=null?score('LIST PERCENT ('+Number(l.list_percent)+'%)',l.list_points):'')+'</aside></div></div>';
@@ -47,6 +39,7 @@ function detailedLevelEditor(id){
   let l=level(id)||{};
   modal('<h2>'+(id?'Edit level':'Add level')+'</h2><form id="levelForm">'+
     field('Rank','rank','number',l.rank||1,'min="1" max="100" required')+
+    '<p class="hint">An occupied rank shifts the levels below it to make room.</p>'+
     field('Level name','levelName','text',l.name||'','required maxlength="100"')+
     field('Creator','creator','text',l.creator||'')+field('Verifier','verifier','text',l.verifier||'')+
     field('Points','levelPoints','number',l.points||0,'min="0" step="0.01" required')+
@@ -75,6 +68,5 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-back-list'))go('list');
   else if(b.hasAttribute('data-detail-tab')){detailTab=b.dataset.detailTab;render()}
   else if(b.hasAttribute('data-play-level')){playingVideo=true;render()}
-  else if(b.hasAttribute('data-save-level'))toggleSaved(Number(b.dataset.saveLevel));
   else if(b.hasAttribute('data-copy'))navigator.clipboard?.writeText(b.dataset.copy).then(()=>toast('Level ID copied.')).catch(()=>toast('Could not copy level ID.'));
 });

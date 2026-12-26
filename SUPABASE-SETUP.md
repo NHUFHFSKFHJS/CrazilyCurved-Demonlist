@@ -1,5 +1,9 @@
 # Shared accounts with Supabase
 
+The CrazilyCurved production project is configured in `supabase-config.js` and
+the published copy under `docs/`. The initial schema has already been applied.
+Do not rerun the initial schema against an existing database.
+
 The GitHub Pages site can use Supabase Auth and Postgres for shared accounts, levels, and reviews.
 
 1. Create a free Supabase project. Check the provider's current free-plan limits before enabling paid features.

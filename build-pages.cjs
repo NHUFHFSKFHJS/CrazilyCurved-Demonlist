@@ -4,6 +4,9 @@ for(let f of ['base.css','app.css'])fs.copyFileSync(path.join(root,f),path.join(
 let html=fs.readFileSync(path.join(root,'index.html'),'utf8')
  .replaceAll('href="/','href="./').replace('src="/app.js"','src="./supabase-config.js"></script><script src="./supabase-api.js"></script><script src="./local-api.js"></script><script src="./app.js"')
  .replace('<main id="main">','<div class="previewNotice">GitHub Pages preview · Accounts, levels and reviews stay in this browser. Use a throwaway password.</div><main id="main">');
+if(/url:\s*['"]https:\/\//.test(fs.readFileSync(path.join(root,'supabase-config.js'),'utf8'))){
+ html=html.replace(/<div class="previewNotice">[^<]*<\/div>/,'');
+}
 fs.writeFileSync(path.join(docs,'index.html'),html);
 let js=fs.readFileSync(path.join(root,'app.js'),'utf8')
  .replace(/async function api\(route,data\)\{[^\n]*\}/,'async function api(route,data){return localApi(route,data)}')

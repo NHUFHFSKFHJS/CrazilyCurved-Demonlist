@@ -19,5 +19,8 @@ body{background:radial-gradient(ellipse at 14% 8%,#29334670,transparent 32%),rad
 dialog[open]{animation:glassDrop .24s cubic-bezier(.2,.8,.2,1);background:#242a35f2;backdrop-filter:blur(24px)}
 button{transition:background .2s ease,box-shadow .2s ease,transform .2s ease}
 @media(max-width:850px){.navinner{flex-wrap:wrap}#account{margin-left:auto}.navinner .spacer{display:none}}
+.card.completed{border:1px solid #65db91;box-shadow:inset 0 0 0 1px #62d99060,0 0 14px #4ed98745,inset 0 2px 0 #b2f6c9}
+.card.completed:hover,.card.completed:focus-visible{border-color:#a0f6b9;box-shadow:inset 0 0 0 1px #83f5a890,0 0 23px #4ed98775,0 8px 22px #0005}
+.completionTag{display:inline-block;margin-left:8px;color:#9ef5b8;font-size:12px;font-weight:800}
 
 .previewNotice{padding:8px 16px;text-align:center;background:#293349;color:#dbe6ff;font-size:12px}

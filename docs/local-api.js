@@ -1,0 +1,53 @@
+// Browser-local demonstration only. Never use this adapter for real accounts.
+const localKey='crazilycurved-pages-demo-v1';
+let demo=null;
+async function localHash(password,salt){
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:100000,hash:'SHA-256'},key,256);
+ return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function loadDemo(){
+ if(demo)return demo;
+ try{demo=JSON.parse(localStorage.getItem(localKey))}catch{}
+ if(!demo){let levels=[];try{let r=await fetch('./levels.json');if(r.ok)levels=await r.json()}catch{}
+ demo={users:[],levels:Array.isArray(levels)?levels:[],records:[],current:null};storeDemo()}
+ return demo;
+}
+function storeDemo(){localStorage.setItem(localKey,JSON.stringify(demo))}
+async function localApi(route,b={}){
+ let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
+ let pub=x=>({id:x.id,name:x.name,admin:!!x.admin});
+ let fail=m=>{throw Error(m)};
+ if(route==='state')return {user:u?pub(u):null,levels:d.levels,players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[]};
+ if(route==='register'||route==='login'){
+  let name=String(b.name||'').trim(),p=String(b.password||''),x=d.users.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(route==='register'){
+   if(!/^[a-zA-Z0-9_-]{3,32}$/.test(name)||p.length<8||p.length>128)fail('Use a 3–32 character username and 8–128 character password.');
+   if(x)fail('Username already taken.');
+   let salt=crypto.randomUUID();x={id:crypto.randomUUID(),name,salt,hash:await localHash(p,salt),admin:d.users.length===0};d.users.push(x);
+  }else if(!x||await localHash(p,x.salt)!==x.hash)fail('Invalid username or password.');
+  d.current=x.id;storeDemo();return {ok:true};
+ }
+ if(route==='logout'){d.current=null;storeDemo();return {ok:true}}
+ if(!u)fail('Sign in first.');
+ if(route==='password'){
+  if(await localHash(String(b.current),u.salt)!==u.hash)fail('Current password is incorrect.');
+  if(typeof b.newPassword!=='string'||b.newPassword.length<8||b.newPassword.length>128)fail('Use 8–128 characters.');
+  u.salt=crypto.randomUUID();u.hash=await localHash(b.newPassword,u.salt);
+ }else if(route==='submit'){
+  if(!d.levels.some(l=>l.id===b.levelId)||!Number.isInteger(b.progress)||b.progress<1||b.progress>100||!/^https:\/\//i.test(b.video)||!b.agree)fail('Check your submission fields.');
+  d.records.push({id:crypto.randomUUID(),userId:u.id,levelId:b.levelId,progress:b.progress,video:b.video,notes:b.notes,status:'pending',comment:'',date:new Date().toISOString()});
+ }else if(!u.admin)fail('Admin access required.');
+ else if(route==='review'){
+  let r=d.records.find(r=>r.id===b.id);if(!r||!['accepted','rejected'].includes(b.status))fail('Invalid review.');
+  r.status=b.status;r.comment=String(b.comment||'').slice(0,2000);
+ }else if(route==='level'){
+  if(!Number.isInteger(b.rank)||b.rank<1||b.rank>100||!b.name||!Number.isFinite(b.points)||b.points<0)fail('Check level details.');
+  if(d.levels.some(l=>l.rank===b.rank&&l.id!==b.id))fail('Rank already occupied.');
+  let x=d.levels.find(l=>l.id===b.id),l={id:x?.id||crypto.randomUUID(),rank:b.rank,name:String(b.name).slice(0,100),creator:String(b.creator||''),verifier:String(b.verifier||''),points:b.points,thumbnail:/^https:\/\//i.test(b.thumbnail||'')?b.thumbnail:''};
+  if(x)Object.assign(x,l);else d.levels.push(l);
+ }else if(route==='promote'){
+  let x=d.users.find(x=>x.name.toLowerCase()===String(b.name).toLowerCase());if(!x)fail('User not found.');x.admin=true;
+ }else fail('Unavailable in preview.');
+ storeDemo();return {ok:true};
+}

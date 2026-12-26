@@ -34,13 +34,13 @@ function detailPage(rank){
     '<div class="surface detailrecords"><h2>Placement history</h2>'+(history.length?history.map(h=>'<div class="historyrow"><b>#'+h.rank+'</b><span>'+points(h.points)+' pts</span><span class="spacer"></span><span class="hint">'+esc(new Date(h.date).toLocaleDateString())+'</span></div>').join(''):'<p class="hint">No placement history yet.</p>')+'</div>':
     '<div class="surface detailrecords"><div class="recordhead"><span class="recordicon">♜</span><div><h2>Records</h2><div class="hint">'+records.length+' records · '+complete+' completed</div></div></div>'+
     (records.length?records.map(r=>'<div class="recordline"><button class="recordplayer" data-profile="'+esc(r.userId)+'">'+esc(player(r.userId)?.name||'Player')+'</button><span class="spacer"></span><b>'+Number(r.progress)+'%</b>'+(r.video&&/^https:\/\//i.test(r.video)?'<a href="'+esc(r.video)+'" target="_blank" rel="noopener noreferrer" aria-label="Watch record video">▷</a>':'')+'</div>').join(''):'<p class="hint">No accepted records yet.</p>')+'</div>';
-  return '<div class="levelpage"><div class="detailtitle">'+nav+'<h1>'+esc(l.name)+'</h1><span class="sectionpill">'+section+'</span><div class="spacer"></div><div class="creditline">Created by <b>'+esc(l.creator||'Unknown')+'</b><br>Verified by <b>'+esc(l.verifier||'Unknown')+'</b></div></div>'+
+  return '<div class="levelpage"><div class="detailtitle">'+nav+'<h1>'+esc(l.name)+'</h1><span class="sectionpill">'+section+'</span><div class="spacer"></div><div class="creditline">Created by <b>'+esc(l.creator||'Unknown')+'</b><br>Verified by '+(l.verifier?verifiedName(l.verifier):'<b>Unknown</b>')+'</div></div>'+
     (l.description?'<p class="leveldesc">'+esc(l.description)+'</p>':'')+
     '<div class="detailcolumns"><div><div class="videopanel">'+poster+'</div><div class="detailactions">'+
     (l.gd_id&&/^\d+$/.test(l.gd_id)?'<a class="softbutton" href="https://gdbrowser.com/'+l.gd_id+'" target="_blank" rel="noopener noreferrer">↗ GD Browser</a>':'<button disabled>↗ GD Browser</button>')+
     '<button data-save-level="'+rank+'">'+(saved?'✓ Saved':'♧ Save')+'</button>'+(state.user?.admin?'<button data-edit-level="'+esc(l.id)+'">Edit level</button>':'')+'</div>'+
     '<div class="detailtabs"><button data-detail-tab="records" class="'+(detailTab==='records'?'selected':'')+'">♜ Records <span>'+records.length+'</span></button><button data-detail-tab="history" class="'+(detailTab==='history'?'selected':'')+'">⌁ Placement history</button></div>'+tabContent+'</div>'+
-    '<aside><div class="surface levelstats"><div class="statlabel">LEVEL DETAILS</div>'+row('ID',l.gd_id,true)+row('Password',l.copy_password)+row('Length',l.duration)+row('Objects',l.object_count==null?'':Number(l.object_count).toLocaleString())+row('Version',l.game_version)+'</div>'+
+    '<aside><div class="surface levelstats"><div class="statlabel">LEVEL DETAILS</div>'+row('ID',l.gd_id,true)+row('Length',l.duration)+row('Version',l.game_version)+'</div>'+
     score('TOTAL SCORE (100%)',l.points)+(l.list_percent!=null&&l.list_points!=null?score('LIST PERCENT ('+Number(l.list_percent)+'%)',l.list_points):'')+'</aside></div></div>';
 }
 function detailedLevelEditor(id){
@@ -53,9 +53,7 @@ function detailedLevelEditor(id){
     field('Thumbnail HTTPS URL','thumbnail','url',l.thumbnail||'')+
     field('Verification YouTube URL','videoUrl','url',l.video_url||'')+
     field('Geometry Dash level ID','gdId','text',l.gd_id||'','pattern="[0-9]*"')+
-    field('Copy password','copyPassword','text',l.copy_password||'','placeholder="Free copy"')+
     field('Length','duration','text',l.duration||'','placeholder="2:46"')+
-    field('Objects','objectCount','number',l.object_count??'','min="0" step="1"')+
     field('Game version','gameVersion','text',l.game_version||'','placeholder="2.2"')+
     field('List percent','listPercent','number',l.list_percent??'','min="1" max="100"')+
     field('List percent points','listPoints','number',l.list_points??'','min="0" step="0.01"')+
@@ -66,7 +64,7 @@ function detailedLevelEditor(id){
     if(val('videoUrl')&&!youtubeId(val('videoUrl')))throw Error('Use a valid YouTube verification URL.');
     if(val('thumbnail')&&!/^https:\/\//i.test(val('thumbnail')))throw Error('Use an HTTPS thumbnail URL.');
     await api('level',{id,rank:num('rank'),name:val('levelName'),creator:val('creator'),verifier:val('verifier'),points:num('levelPoints'),thumbnail:val('thumbnail'),
-      video_url:val('videoUrl'),gd_id:val('gdId'),copy_password:val('copyPassword'),duration:val('duration'),object_count:num('objectCount'),
+      video_url:val('videoUrl'),gd_id:val('gdId'),duration:val('duration'),
       game_version:val('gameVersion'),list_percent:num('listPercent'),list_points:num('listPoints'),description:val('levelDescription')});
     $('modal').close();await refresh();toast('Level saved.');
   })};

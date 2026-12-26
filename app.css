@@ -60,3 +60,24 @@ button{transition:background .2s ease,box-shadow .2s ease,transform .2s ease}
 .removeRecord{background:#543039;color:#ffd8df;border:1px solid #a55c69;font-weight:750}
 .removeRecord:hover{background:#713d49}.auditPanel{margin-top:20px}
 .auditPanel .historyrow{flex-wrap:wrap;overflow-wrap:anywhere}
+body{font-family:Outfit,system-ui,sans-serif;font-weight:400}
+button,input,textarea,select{font-family:inherit}
+.verifiedName{display:inline-flex;align-items:center;gap:4px;color:#ffabd9;font-weight:750;white-space:nowrap}
+.verifiedName svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.metaDot{color:#8992a7}
+.accountTrigger{display:inline-flex!important;align-items:center;gap:8px}
+.accountTrigger .accountIcon{width:21px;height:21px;stroke-width:1.7}
+.accountTrigger .downIcon{width:15px;height:15px;transition:transform .2s}
+.accountTrigger[aria-expanded="true"] .downIcon{transform:rotate(180deg)}
+.formbox form.surface{overflow:visible}
+.levelpicker{position:relative;z-index:3}
+.levelpicker .forminput{padding-right:34px}
+.levelpicker:after{content:"⌄";position:absolute;right:13px;top:9px;color:#c2cbe0;pointer-events:none}
+.pickerPopup{position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:240px;overflow:auto;padding:6px;border-radius:13px;
+  background:linear-gradient(135deg,#364050b5,#202633b8);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);
+  border:1px solid #b9c9eb55;box-shadow:0 14px 32px #0007,inset 0 1px 0 #e1ebff35;animation:glassDrop .2s ease}
+.pickerPopup[hidden]{display:none}
+.pickerPopup button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;padding:9px 10px;color:#edf2ff}
+.pickerPopup button:hover,.pickerPopup button.highlight{background:#b8ceff24;border-color:#b8ceff35}
+.pickerRank{font-size:12px;font-weight:800;background:#566689;color:#fff;padding:2px 6px;border-radius:5px}
+.pickerEmpty{padding:10px;color:#bdc7dc;font-size:14px}

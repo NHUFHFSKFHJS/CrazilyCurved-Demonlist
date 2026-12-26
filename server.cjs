@@ -21,7 +21,7 @@ if(!['localhost','127.0.0.1'].includes(host))fail('Local access only.',403);
 let url=new URL(req.url,'http://'+req.headers.host),token=(req.headers.cookie||'').match(/(?:^|;\s*)cc_session=([a-f0-9]+)/)?.[1],session=sessions.get(token);
 let user=session&&session.expires>Date.now()?db.users.find(u=>u.id===session.uid):null;
 if(!url.pathname.startsWith('/api/')){
-let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/base.css':'base.css','/app.css':'app.css'};
+let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/base.css':'base.css','/app.css':'app.css'};
 let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
@@ -77,7 +77,7 @@ let existing=db.levels.find(l=>l.id===b.id),occupied=db.levels.find(l=>l.rank===
 if(occupied)fail('That rank is already occupied.');
 let changed=!existing||existing.rank!==rank||existing.points!==points;
 let l={id:existing?.id||id(),rank,name,creator:clean(b.creator,100),verifier:clean(b.verifier,100),points,thumbnail:safeUrl(clean(b.thumbnail,500)),
-gd_id:clean(b.gd_id,30),copy_password:clean(b.copy_password,50),duration:clean(b.duration,30),object_count:Number.isInteger(b.object_count)&&b.object_count>=0?b.object_count:null,
+gd_id:clean(b.gd_id,30),copy_password:clean(b.copy_password??existing?.copy_password,50),duration:clean(b.duration,30),object_count:b.object_count===undefined?(existing?.object_count??null):Number.isInteger(b.object_count)&&b.object_count>=0?b.object_count:null,
 game_version:clean(b.game_version,30),description:clean(b.description,500),video_url:safeUrl(clean(b.video_url,500)),
 list_percent:b.list_percent??null,list_points:b.list_points??null};
 if(existing)Object.assign(existing,l);else db.levels.push(l);

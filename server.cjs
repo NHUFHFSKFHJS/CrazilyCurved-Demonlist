@@ -84,7 +84,7 @@ let rank=Number(b.rank),name=clean(b.name,100),points=Number(b.points);
 if(!Number.isInteger(rank)||rank<1||rank>100||!name||!Number.isFinite(points)||points<0)fail('Enter a rank from 1–100, a name and nonnegative points.');
 let existing=db.levels.find(l=>l.id===b.id),occupied=db.levels.find(l=>l.rank===rank&&l.id!==b.id);
 let moves=planRankChange(db.levels,rank,b.id);
-for(let m of moves){let x=db.levels.find(l=>l.id===m.id);x.rank=m.rank;(db.history??=[]).push({level_id:x.id,rank:x.rank,points:x.points,date:new Date().toISOString()})}
+for(let m of moves){let x=db.levels.find(l=>l.id===m.id);if(m.rank>x.rank)x.points=Math.max(0,x.points-40);x.rank=m.rank;(db.history??=[]).push({level_id:x.id,rank:x.rank,points:x.points,date:new Date().toISOString()})}
 let changed=!existing||existing.rank!==rank||existing.points!==points;
 let l={id:existing?.id||id(),rank,name,creator:clean(b.creator,100),verifier:clean(b.verifier,100),points,thumbnail:safeUrl(clean(b.thumbnail,500)),
 gd_id:clean(b.gd_id,30),copy_password:clean(b.copy_password??existing?.copy_password,50),duration:clean(b.duration,30),object_count:b.object_count===undefined?(existing?.object_count??null):Number.isInteger(b.object_count)&&b.object_count>=0?b.object_count:null,

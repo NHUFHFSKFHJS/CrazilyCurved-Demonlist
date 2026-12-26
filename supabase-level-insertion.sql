@@ -30,10 +30,10 @@ begin
     select min(n) into gap from generate_series(target_rank,100) n
       where not exists(select 1 from public.levels l where l.rank=n);
     if gap is null then raise exception 'No space below this rank. Free a slot first.'; end if;
-    update public.levels set rank=rank+1 where rank>=target_rank and rank<gap;
+    update public.levels set rank=rank+1, points=greatest(0,points-40) where rank>=target_rank and rank<gap;
   elsif old_level.rank<>target_rank and exists(select 1 from public.levels where rank=target_rank) then
     if target_rank<old_level.rank then
-      update public.levels set rank=rank+1 where rank>=target_rank and rank<old_level.rank;
+      update public.levels set rank=rank+1, points=greatest(0,points-40) where rank>=target_rank and rank<old_level.rank;
     else
       update public.levels set rank=rank-1 where rank>old_level.rank and rank<=target_rank;
     end if;

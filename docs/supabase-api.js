@@ -44,7 +44,7 @@ async function supabaseApi(route,b={}){
   if(route==='state'){
     let [levels,players,publicRecords,history]=await Promise.all([
       req('/rest/v1/levels?select=*&order=rank.asc'),
-      req('/rest/v1/profiles?select=id,name,admin,country'),
+      req('/rest/v1/profiles?select=id,name,admin,country,avatar_url'),
       req('/rest/v1/public_records?select=*'),
       req('/rest/v1/level_history?select=*&order=date.desc')
     ]);
@@ -59,6 +59,28 @@ async function supabaseApi(route,b={}){
     return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
+  if(route==='avatar'||route==='avatarUpload'){
+    let uid=sbSession.user.id,base=SUPABASE_CONFIG.url.replace(/\/$/,''),
+      path=uid+'/avatar.webp',headers={apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+sbSession.access_token};
+    async function cleanup(){
+      try{let r=await fetch(base+'/storage/v1/object/profile-avatars',{method:'DELETE',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[path]})});return r.ok}catch{return false}
+    }
+    if(route==='avatarUpload'){
+      if(typeof b.data!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(b.data)||b.data.length>2800000)throw Error('Invalid avatar image.');
+      let blob=await (await fetch(b.data)).blob();
+      let r=await fetch(base+'/storage/v1/object/profile-avatars/'+path,{method:'POST',headers:{...headers,'Content-Type':'image/webp','x-upsert':'true','cache-control':'max-age=3600'},body:blob});
+      if(!r.ok)throw Error('Photo upload failed.');
+      await req('/rest/v1/rpc/set_profile_avatar','POST',{new_avatar_url:base+'/storage/v1/object/public/profile-avatars/'+path+'?v='+Date.now()});
+      return {ok:true};
+    }
+    let url=String(b.url||'');
+    if(url&&(!/^https:\/\//i.test(url)||url.length>2048))throw Error('Use a valid HTTPS image URL.');
+    let ownUrl=base+'/storage/v1/object/public/profile-avatars/'+path;
+    let previous=await req('/rest/v1/profiles?select=avatar_url&id=eq.'+uid);
+    await req('/rest/v1/rpc/set_profile_avatar','POST',{new_avatar_url:url||null});
+    let cleaned=!previous?.[0]?.avatar_url?.startsWith(ownUrl)||url.startsWith(ownUrl)||await cleanup();
+    return {ok:true,cleanupFailed:!cleaned};
+  }
   if(route==='country'){
     await req('/rest/v1/rpc/set_profile_country','POST',{country_code:b.country||null});return {ok:true};
   }

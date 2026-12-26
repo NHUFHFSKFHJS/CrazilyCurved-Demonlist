@@ -19,7 +19,7 @@ async function localApi(route,b={}){
   document.getElementById('previewNotice')?.remove();return supabaseApi(route,b);
  }
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
- let pub=x=>({id:x.id,name:x.name,admin:!!x.admin,country:x.country||null});
+ let pub=x=>({id:x.id,name:x.name,admin:!!x.admin,country:x.country||null,avatar_url:x.avatar_url||null});
  let fail=m=>{throw Error(m)};
  if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[]};
  if(route==='register'||route==='login'){
@@ -33,7 +33,11 @@ async function localApi(route,b={}){
  }
  if(route==='logout'){d.current=null;storeDemo();return {ok:true}}
  if(!u)fail('Sign in first.');
- if(route==='country'){
+ if(route==='avatar'||route==='avatarUpload'){
+  let url=route==='avatarUpload'?b.data:b.url;
+  if(url&&!(typeof url==='string'&&url.length<900000&&(/^(https:\/\/|data:image\/webp;base64,)/i.test(url))))fail('Invalid avatar.');
+  u.avatar_url=url||null;
+ }else if(route==='country'){
   if(b.country&&!COUNTRY_CODES.includes(b.country))fail('Invalid country.');
   u.country=b.country||null;
  }else if(route==='password'){

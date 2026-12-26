@@ -15,7 +15,7 @@ function polishedProfilePage(id){
   let own=state.user?.id===id;
   let hardest=records.length?level(records[0].levelId):null;
   return '<section class="profileHero"><div class="profileHeroArt '+(art?'hasArt':'noArt')+(thumbnails.length===1?' singleArt':'')+'">'+backdrop+art+'</div>'+
-    '<div class="profileHeroBody"><div class="profileAvatar">'+esc(p.name[0].toUpperCase())+'</div>'+
+    '<div class="profileHeroBody"><div class="profileAvatar">'+avatarContents(p)+'</div>'+
     '<div class="profileIdentity"><div class="profileName">'+(rank?'<span class="rank">#'+rank+'</span>':'')+'<h1>'+esc(p.name)+'</h1></div>'+
     (countryDisplay(p.country)||(own?'<span class="hint">Country not set</span>':''))+'</div>'+
     (own?'<button class="profileSettingsBtn" data-action="settings">Profile settings</button>':'')+'</div></section>'+
@@ -30,7 +30,7 @@ function polishedPlayerPage(){
   let rankedPlayers=ranked(),list=rankedPlayers.filter(p=>p.name.toLowerCase().includes(query));
   return head('Player Leaderboard','Rankings of the most accomplished demon slayers.')+toolbar('Search players')+
     (list.length?list.map(p=>'<button class="playerrow" data-profile="'+esc(p.id)+'"><span class="medal">#'+(rankedPlayers.findIndex(x=>x.id===p.id)+1)+'</span>'+
-      '<span class="avatar">'+esc(p.name[0].toUpperCase())+'</span><span class="playerIdentity"><span class="playername">'+esc(p.name)+'</span>'+countryDisplay(p.country)+'</span>'+
+      '<span class="avatar">'+avatarContents(p)+'</span><span class="playerIdentity"><span class="playername">'+esc(p.name)+'</span>'+countryDisplay(p.country)+'</span>'+
       '<span class="score">'+points(total(p.id))+'<div class="small">PTS</div></span> ›</button>').join(''):
       '<div class="surface hint">No matching players with accepted completions yet.</div>');
 }

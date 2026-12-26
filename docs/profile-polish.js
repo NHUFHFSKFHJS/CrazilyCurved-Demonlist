@@ -27,14 +27,22 @@ function polishedProfilePage(id){
     (hardest?'<button class="hardestPreview" data-open-level="'+hardest.rank+'">'+(hardest.thumbnail?'<img src="'+esc(hardest.thumbnail)+'" alt="">':'<span class="hardestFallback">◇</span>')+
       '<span class="hardestCaption"><span class="rank">#'+hardest.rank+'</span><b>'+esc(hardest.name)+'</b>'+profileChevron()+'</span></button>':'<p class="hint">No completed levels.</p>')+'</div></div></div>';
 }
+let leaderboardView='all';
 function polishedPlayerPage(){
-  let rankedPlayers=ranked(),list=rankedPlayers.filter(p=>p.name.toLowerCase().includes(query));
+  let rankedPlayers=ranked(),verifiers=rankedPlayers.filter(p=>isVerifierPlayer(p.id));
+  let list=rankedPlayers.filter(p=>p.name.toLowerCase().includes(query)&&(leaderboardView==='all'||isVerifierPlayer(p.id)));
   return head('Player Leaderboard','Rankings of the most accomplished demon slayers.')+toolbar('Search players')+
+    '<div class="leaderboardTabs" aria-label="Leaderboard filter"><button data-leaderboard-view="all" aria-pressed="'+(leaderboardView==='all')+'">All players</button>'+
+    '<button data-leaderboard-view="verifiers" aria-pressed="'+(leaderboardView==='verifiers')+'">Verifiers · '+verifiers.length+'</button></div>'+
     (list.length?list.map(p=>'<button class="playerrow" data-profile="'+esc(p.id)+'"><span class="medal">#'+(rankedPlayers.findIndex(x=>x.id===p.id)+1)+'</span>'+
-      '<span class="avatar">'+avatarContents(p)+'</span><span class="playerIdentity"><span class="playername">'+esc(p.name)+'</span>'+countryDisplay(p.country)+'</span>'+
+      '<span class="avatar">'+avatarContents(p)+'</span><span class="playerIdentity"><span class="playername">'+esc(p.name)+(isVerifierPlayer(p.id)?' <span class="verifierBadge">✓ Verifier</span>':'')+'</span>'+countryDisplay(p.country)+'</span>'+
       '<span class="score">'+points(total(p.id))+'<div class="small">PTS</div></span> ›</button>').join(''):
       '<div class="surface hint">No matching players with accepted completions yet.</div>');
 }
+document.addEventListener('click',e=>{
+  let b=e.target.closest('[data-leaderboard-view]');if(!b)return;
+  leaderboardView=b.dataset.leaderboardView;render();
+});
 function initCountrySettings(){
   let pass=$('passForm');if(!pass||!state.user)return;
   let form=document.createElement('form');form.id='countryForm';form.className='countryForm';

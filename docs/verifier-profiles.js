@@ -5,6 +5,9 @@ function verifierProfileId(name){
   let key=verifierKey(name),link=(state.verifierLinks||[]).find(x=>x.verifier_key===key);
   return link&&player(link.user_id)?link.user_id:'verifier:'+encodeURIComponent(key);
 }
+function isVerifierPlayer(id){
+  return state.levels.some(l=>verifierKey(l.verifier)&&verifierProfileId(l.verifier)===id);
+}
 function addVerifierProfiles(data){
   let links=new Map((data.verifierLinks||[]).map(x=>[x.verifier_key,x.user_id]));
   let players=data.players.slice(),records=data.records.slice(),seen=new Set();

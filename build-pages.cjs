@@ -7,6 +7,13 @@ let html=fs.readFileSync(path.join(root,'index.html'),'utf8')
 if(/url:\s*['"]https:\/\//.test(fs.readFileSync(path.join(root,'supabase-config.js'),'utf8'))){
  html=html.replace(/<div class="previewNotice">[^<]*<\/div>/,'');
 }
+// Each changed asset gets a new URL when the page is deployed.
+html=html.replace(/(src|href)="\.\/([^"?#]+\.(?:js|css))"/g,(match,attr,file)=>{
+  let full=path.join(root,file);
+  if(!fs.existsSync(full))return match;
+  let hash=require('node:crypto').createHash('sha256').update(fs.readFileSync(full)).digest('hex').slice(0,12);
+  return attr+'="./'+file+'?v='+hash+'"';
+});
 fs.writeFileSync(path.join(docs,'index.html'),html);
 let js=fs.readFileSync(path.join(root,'app.js'),'utf8')
  .replace(/async function api\(route,data\)\{[^\n]*\}/,'async function api(route,data){return localApi(route,data)}')

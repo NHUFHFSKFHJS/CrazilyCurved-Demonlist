@@ -20,7 +20,7 @@ function polishedProfilePage(id){
     (countryDisplay(p.country)||(own?'<span class="hint">Country not set</span>':''))+'</div>'+
     (own?'<button class="profileSettingsBtn" data-action="settings">Profile settings</button>':'')+'</div></section>'+
     '<div class="profilegrid"><div><div class="surface"><h2>Completed levels</h2>'+
-    (records.length?'<div class="profileLevelList">'+records.map(r=>{let l=level(r.levelId);return '<button class="profileLevelRow" data-open-level="'+l.rank+'"><span class="rank">#'+l.rank+'</span><span class="profileLevelName">'+esc(l.name)+'</span><span class="profilePercent">100%</span>'+profileChevron()+'</button>'}).join('')+'</div>':'<p class="hint">No accepted completions yet.</p>')+'</div></div>'+
+    (records.length?'<div class="profileLevelList">'+records.map(r=>{let l=level(r.levelId);return '<button class="profileLevelRow" data-open-level="'+l.rank+'"><span class="rank">#'+l.rank+'</span><span class="profileLevelInfo"><span class="profileLevelName">'+esc(l.name)+'</span><span class="profilePercent">100%</span></span>'+profileChevron()+'</button>'}).join('')+'</div>':'<p class="hint">No accepted completions yet.</p>')+'</div></div>'+
     '<div class="profileSide"><div class="surface profileScore"><div class="profileStatIcon">'+profileStatIcon('score')+'</div><div><div class="profileStatLabel">Total score</div><strong>'+points(total(id))+' <small>pts</small></strong></div></div>'+
     '<div class="surface profileHardest"><div class="profileStatHeading"><span class="profileStatIcon">'+profileStatIcon('trophy')+'</span><h2>Hardest completed</h2></div>'+
     (hardest?'<button class="hardestPreview" data-open-level="'+hardest.rank+'">'+(hardest.thumbnail?'<img src="'+esc(hardest.thumbnail)+'" alt="">':'<span class="hardestFallback">◇</span>')+
@@ -37,19 +37,14 @@ function polishedPlayerPage(){
 function initCountrySettings(){
   let pass=$('passForm');if(!pass||!state.user)return;
   let form=document.createElement('form');form.id='countryForm';form.className='countryForm';
-  form.innerHTML='<label class="fieldlabel" for="countrySearch">Country</label><input class="forminput" id="countrySearch" type="search" placeholder="Search countries">'+
-    '<select class="forminput" id="countrySelect" aria-label="Choose country"></select>'+
+  form.innerHTML='<label class="fieldlabel" for="countrySelect">Country</label>'+
+    '<select class="forminput" id="countrySelect"></select>'+
     '<p class="hint">Your chosen country appears on your public profile and leaderboard.</p>'+
     '<button class="primary" type="submit">Save country</button>';
   pass.insertAdjacentElement('afterend',form);
-  let selected=state.user.country||'',options=countryOptions(),search=$('countrySearch'),select=$('countrySelect');
-  function fill(q){
-    let matches=options.filter(o=>(o.name+' '+o.code).toLowerCase().includes(q.toLowerCase()));
-    if(selected&&!matches.some(o=>o.code===selected))matches.unshift(options.find(o=>o.code===selected));
-    select.innerHTML='<option value="">No country selected</option>'+matches.filter(Boolean).map(o=>'<option value="'+o.code+'">'+countryFlag(o.code)+' '+esc(o.name)+'</option>').join('');
-    select.value=[...select.options].some(o=>o.value===selected)?selected:'';
-  }
-  fill('');search.oninput=()=>fill(search.value);select.onchange=()=>{selected=select.value};
+  let selected=state.user.country||'',select=$('countrySelect');
+  select.innerHTML='<option value="">No country selected</option>'+countryOptions().map(o=>'<option value="'+o.code+'">'+esc(o.name)+'</option>').join('');
+  select.value=selected;
   form.onsubmit=e=>{e.preventDefault();perform(async()=>{
     await api('country',{country:select.value});$('modal').close();await refresh();toast('Country saved.');
   })};

@@ -24,7 +24,7 @@ function restoreLevelRoute(){
   detailTab='records';playingVideo=false;render();
 }
 window.addEventListener('popstate',restoreLevelRoute);
-function modal(html){$('modal').innerHTML=html+'<div class="actions"><button data-action="close">Close</button></div>';if(!$('modal').open)$('modal').showModal()}
+function modal(html){$('modal').className='';$('modal').innerHTML=html+'<div class="actions"><button data-action="close">Close</button></div>';if(!$('modal').open)$('modal').showModal()}
 function field(label,id,type='text',value='',extra=''){return '<label class="fieldlabel" for="'+id+'">'+label+'</label><input class="forminput" id="'+id+'" type="'+type+'" value="'+esc(value)+'" '+extra+'>'}
 function head(title,sub){return '<div class="pagehead"><h1>'+title+'</h1><div class="sub">'+sub+'</div></div>'}
 function toolbar(placeholder){return '<div class="toolbar"><button class="tool" data-action="filters" title="Filters" aria-label="Filters">☷</button><div class="search">⌕ <input id="search" placeholder="'+placeholder+'" value="'+esc(query)+'"></div>'+(page==='list'?'<div class="switch"><button data-view="list" class="'+(view==='list'?'on':'')+'" title="List view">☰</button><button data-view="grid" class="'+(view==='grid'?'on':'')+'" title="Grid view">⊞</button></div>':'')+'</div><div id="filterArea"></div>'}
@@ -55,7 +55,7 @@ async function perform(fn){try{await fn()}catch(e){toast(e.message)}}
 function login(register=false){modal('<h2>'+(register?'Create account':'Sign in')+'</h2><form id="authForm">'+field('Username','authName','text','','required autocomplete="username"')+field('Password','authPass','password','','required minlength="8" maxlength="128" autocomplete="'+(register?'new-password':'current-password')+'"')+'<div class="actions"><button class="primary">'+(register?'Create account':'Sign in')+'</button><button type="button" id="switchAuth">'+(register?'Have an account? Sign in':'Create account')+'</button></div></form>');
 $('switchAuth').onclick=()=>login(!register);$('authForm').onsubmit=e=>{e.preventDefault();perform(async()=>{await api(register?'register':'login',{name:$('authName').value,password:$('authPass').value});$('modal').close();await refresh();toast(register?'Account created.':'Signed in.')})}}
 function settings(){modal('<h2>Profile settings</h2><form id="passForm">'+field('Current password','current','password','','required autocomplete="current-password"')+field('New password','newPass','password','','required minlength="8" maxlength="128" autocomplete="new-password"')+'<div class="actions"><button class="primary">Change password</button></div></form><hr><label class="check"><input id="snowSetting" type="checkbox" '+(snow?'checked':'')+'> Animated snow</label>'+(!state.user.admin?'<p class="hint">First admin setup</p><form id="claimForm">'+field('Setup code from server console','code','password','','required')+'<div class="actions"><button>Claim admin access</button></div></form>':''));
-initCountrySettings();
+$('modal').classList.add('settingsModal');initCountrySettings();
 $('passForm').onsubmit=e=>{e.preventDefault();perform(async()=>{await api('password',{current:$('current').value,newPassword:$('newPass').value});$('modal').close();toast('Password changed.')})};
 $('snowSetting').onchange=e=>{snow=e.target.checked;drawSnow()};
 if($('claimForm'))$('claimForm').onsubmit=e=>{e.preventDefault();perform(async()=>{await api('claim',{code:$('code').value});$('modal').close();await refresh();toast('Admin access enabled.')})}}

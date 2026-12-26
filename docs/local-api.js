@@ -21,7 +21,7 @@ async function localApi(route,b={}){
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
  let pub=x=>({id:x.id,name:x.name,admin:!!x.admin});
  let fail=m=>{throw Error(m)};
- if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[]};
+ if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[]};
  if(route==='register'||route==='login'){
   let name=String(b.name||'').trim(),p=String(b.password||''),x=d.users.find(x=>x.name.toLowerCase()===name.toLowerCase());
   if(route==='register'){
@@ -43,7 +43,13 @@ async function localApi(route,b={}){
  }else if(!u.admin)fail('Admin access required.');
  else if(route==='review'){
   let r=d.records.find(r=>r.id===b.id);if(!r||!['accepted','rejected'].includes(b.status))fail('Invalid review.');
+  if(r.status!==b.status)(d.audit??=[]).unshift({record_id:r.id,actor_id:u.id,previous_status:r.status,new_status:b.status,reason:b.comment||'',date:new Date().toISOString()});
   r.status=b.status;r.comment=String(b.comment||'').slice(0,2000);
+ }else if(route==='remove'){
+  let r=d.records.find(r=>r.id===b.id&&r.status==='accepted'),reason=String(b.reason||'').trim().slice(0,2000);
+  if(!r||reason.length<3)fail('Accepted record and reason required.');
+  (d.audit??=[]).unshift({record_id:r.id,actor_id:u.id,previous_status:r.status,new_status:'removed',reason,date:new Date().toISOString()});
+  r.status='removed';r.comment=reason;
  }else if(route==='level'){
   if(!Number.isInteger(b.rank)||b.rank<1||b.rank>100||!b.name||!Number.isFinite(b.points)||b.points<0)fail('Check level details.');
   if(d.levels.some(l=>l.rank===b.rank&&l.id!==b.id))fail('Rank already occupied.');

@@ -47,6 +47,7 @@ function adminPage(){if(!state.user?.admin)return head('Admin panel','Admin acce
 return head('Admin panel','Manage levels and review submitted records.')+'<div class="actions"><button class="primary" data-action="newLevel">＋ Add level</button><button data-action="promote">Grant admin access</button></div><div class="surface" style="margin-top:16px"><h2>Levels</h2>'+(state.levels.length?state.levels.slice().sort((a,b)=>a.rank-b.rank).map(l=>'<div class="voteitem"><span class="name">#'+l.rank+' '+esc(l.name)+'</span><button data-edit-level="'+l.id+'">Edit</button></div>').join(''):'<p class="hint">No levels added yet.</p>')+'</div><h2 style="margin-top:22px">Record reviews</h2>'+(state.pending.length?state.pending.slice().reverse().map(r=>'<div class="surface review"><b>'+esc(player(r.userId)?.name||'Player')+' · '+esc(level(r.levelId)?.name||'Level')+' · '+r.progress+'%</b><p class="hint">'+esc(r.status)+' · '+esc(r.notes)+'</p><a href="'+esc(r.video)+'" target="_blank" rel="noopener noreferrer">Watch video ↗</a><label class="fieldlabel" for="comment-'+r.id+'">Review comment</label><textarea id="comment-'+r.id+'" maxlength="2000" placeholder="Explain a rejection or congratulate the player.">'+esc(r.comment)+'</textarea><div class="actions"><button data-review="'+r.id+'" data-status="accepted">Accept</button><button data-review="'+r.id+'" data-status="rejected">Reject</button></div></div>').join(''):'<div class="surface hint">No submissions to review.</div>')}
 function render(){let acct=$('account');acct.innerHTML=state.user?'<button data-menu="user">'+esc(state.user.name)+' ▾</button><div class="dropdown" id="user" hidden><button data-profile="'+state.user.id+'">View profile</button><button data-action="settings">Settings</button>'+(state.user.admin?'<button data-page="admin">Admin panel</button>':'')+'<button data-action="logout">Sign out</button></div>':'<button data-action="login">Sign In</button>';
 let main=$('main');main.className=page==='profile'||page==='level'?'wide':'';main.innerHTML=page==='list'?listPage():page==='players'?playerPage():page==='profile'?profilePage(profileId):page==='level'?detailPage(profileId):page==='submit'?submitPage():page==='admin'?adminPage():'';
+if(page==='admin'&&state.user?.admin)enhanceAdminReviews(main);
 if($('search'))$('search').oninput=e=>{let pos=e.target.selectionStart;query=e.target.value.toLowerCase();render();$('search')?.focus();$('search')?.setSelectionRange(pos,pos)};
 if($('levelSearch'))$('levelSearch').oninput=e=>$('levelChoice').innerHTML='<option value="">Choose a level</option>'+levelOptions(e.target.value.toLowerCase());
 if($('submitForm'))$('submitForm').onsubmit=async e=>{e.preventDefault();await perform(async()=>{await api('submit',{levelId:$('levelChoice').value,progress:Number($('progress').value),video:$('video').value,notes:$('notes').value,agree:$('agree').checked});await refresh();toast('Record submitted for review.')})};
@@ -63,6 +64,7 @@ document.addEventListener('click',e=>{
 let b=e.target.closest('button,a');if(!b){closeMenus();return}
 if(b.dataset.menu){let m=$(b.dataset.menu),was=m.hidden;closeMenus();m.hidden=!was;return}
 closeMenus();
+if(b.dataset.removeRecord)return removeRecordDialog(b.dataset.removeRecord);
 if(b.dataset.page)return go(b.dataset.page);
 if(b.dataset.profile)return go('profile',b.dataset.profile);
 if(b.dataset.view){view=b.dataset.view;return render()}
@@ -121,5 +123,26 @@ function drawSnow(){
   window.addEventListener('resize',resizeSnow);snowFrame=requestAnimationFrame(frame);
 }
 
+function enhanceAdminReviews(main){
+  main.querySelectorAll('button[data-review][data-status="accepted"]').forEach(b=>{
+    let r=state.pending.find(x=>x.id===b.dataset.review);
+    if(r?.status==='accepted')b.insertAdjacentHTML('afterend','<button class="removeRecord" data-remove-record="'+esc(r.id)+'">Remove from list</button>');
+    if(r?.status==='removed')b.textContent='Restore record';
+  });
+  let audit=state.audit||[];
+  main.insertAdjacentHTML('beforeend','<section class="surface auditPanel"><h2>Review audit log</h2><p class="hint">Recent status changes are visible to admins.</p>'+
+    (audit.length?audit.map(a=>'<div class="historyrow"><b>'+esc(a.previous_status)+' → '+esc(a.new_status)+'</b><span>'+esc(player(a.actor_id)?.name||'Admin')+'</span><span class="spacer"></span><span class="hint">'+esc(new Date(a.date).toLocaleString())+'</span><span>'+esc(a.reason)+'</span></div>').join(''):'<p class="hint">No review changes logged yet.</p>')+'</section>');
+}
+function removeRecordDialog(id){
+  let r=state.pending.find(x=>x.id===id&&x.status==='accepted');if(!r)return;
+  modal('<h2>Remove record from list</h2><p class="hint">'+esc(player(r.userId)?.name||'Player')+' · '+esc(level(r.levelId)?.name||'Level')+' · '+Number(r.progress)+'%</p>'+
+    '<p>This removes the record from public lists and score calculations. The record and reason remain in the admin audit trail.</p>'+
+    '<form id="removeRecordForm"><label class="fieldlabel" for="removalReason">Reason for removal</label><textarea id="removalReason" required minlength="3" maxlength="2000" rows="4" placeholder="Describe the issue for the player and other admins."></textarea>'+
+    '<div class="actions"><button class="removeRecord" type="submit">Confirm removal</button></div></form>');
+  $('removeRecordForm').onsubmit=e=>{e.preventDefault();perform(async()=>{
+    let reason=$('removalReason').value.trim();if(reason.length<3)throw Error('Enter a reason of at least 3 characters.');
+    await api('remove',{id,reason});$('modal').close();await refresh();toast('Record removed from the list.');
+  })};
+}
 let initialRoute=location.hash.match(/^#level\/(\d{1,3})$/);if(initialRoute&&Number(initialRoute[1])>=1&&Number(initialRoute[1])<=100){page='level';profileId=initialRoute[1]}
 drawSnow();refresh().catch(()=>toast('Could not connect to the server.'));

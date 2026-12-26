@@ -48,12 +48,15 @@ async function supabaseApi(route,b={}){
       req('/rest/v1/public_records?select=*'),
       req('/rest/v1/level_history?select=*&order=date.desc')
     ]);
-    let user=players.find(p=>p.id===sbSession?.user?.id)||null,own=[],pending=[];
+    let user=players.find(p=>p.id===sbSession?.user?.id)||null,own=[],pending=[],audit=[];
     if(user){
       own=(await req('/rest/v1/records?select=*&user_id=eq.'+user.id)).map(sbRecord);
-      if(user.admin)pending=(await req('/rest/v1/records?select=*&order=date.desc')).map(sbRecord);
+      if(user.admin){
+        pending=(await req('/rest/v1/records?select=*&order=date.desc')).map(sbRecord);
+        audit=await req('/rest/v1/record_audit?select=*&order=date.desc&limit=50');
+      }
     }
-    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending};
+    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
   if(route==='password'){
@@ -66,6 +69,9 @@ async function supabaseApi(route,b={}){
   if(route==='review'){
     let rows=await req('/rest/v1/records?id=eq.'+encodeURIComponent(b.id),'PATCH',{status:b.status,comment:b.comment});
     if(!rows?.length)throw Error('Review was not saved. Check admin access.');return {ok:true};
+  }
+  if(route==='remove'){
+    await req('/rest/v1/rpc/remove_record','POST',{target_id:b.id,removal_reason:b.reason});return {ok:true};
   }
   if(route==='level'){
     let row={rank:b.rank,name:b.name,creator:b.creator,verifier:b.verifier,points:b.points,thumbnail:b.thumbnail||'',

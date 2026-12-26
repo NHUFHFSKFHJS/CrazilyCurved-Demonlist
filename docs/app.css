@@ -57,5 +57,8 @@ button{transition:background .2s ease,box-shadow .2s ease,transform .2s ease}
 .recordplayer{padding:3px 4px;background:transparent;font-weight:750}.recordline a{color:#c9d8ff;text-decoration:none;padding:4px}
 .historyrow{padding:12px;font-size:14px}
 @media(max-width:760px){.detailcolumns{grid-template-columns:1fr}.creditline{text-align:left}.detailtitle .spacer{display:none}.detailcolumns aside{grid-row:2}.detailtitle{gap:8px}}
+.removeRecord{background:#543039;color:#ffd8df;border:1px solid #a55c69;font-weight:750}
+.removeRecord:hover{background:#713d49}.auditPanel{margin-top:20px}
+.auditPanel .historyrow{flex-wrap:wrap;overflow-wrap:anywhere}
 
 .previewNotice{padding:8px 16px;text-align:center;background:#293349;color:#dbe6ff;font-size:12px}

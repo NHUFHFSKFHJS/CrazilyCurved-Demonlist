@@ -26,7 +26,7 @@ let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
 let accepted=db.records.filter(r=>r.status==='accepted');
-return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name})=>({id,name})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[]})}
+return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name})=>({id,name})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[]})}
 if(req.method!=='POST')fail('Method not allowed',405);
 if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Invalid origin',403);
 if(!req.headers['content-type']?.startsWith('application/json'))fail('JSON required',415);
@@ -63,7 +63,13 @@ db.records.push({id:id(),userId:user.id,levelId:level.id,progress,video,notes:cl
 if(!user.admin)fail('Admin access required.',403);
 if(route==='/api/review'){
 let r=db.records.find(r=>r.id===b.id);if(!r||!['accepted','rejected'].includes(b.status))fail('Invalid review.');
+if(r.status!==b.status)(db.audit??=[]).unshift({record_id:r.id,actor_id:user.id,previous_status:r.status,new_status:b.status,reason:clean(b.comment,2000),date:new Date().toISOString()});
 r.status=b.status;r.comment=clean(b.comment,2000);r.reviewed=new Date().toISOString();save();return send(res,200,{ok:true})}
+if(route==='/api/remove'){
+let r=db.records.find(r=>r.id===b.id&&r.status==='accepted'),reason=clean(b.reason,2000);
+if(!r||reason.length<3)fail('Accepted record and a reason are required.');
+(db.audit??=[]).unshift({record_id:r.id,actor_id:user.id,previous_status:r.status,new_status:'removed',reason,date:new Date().toISOString()});
+r.status='removed';r.comment=reason;save();return send(res,200,{ok:true})}
 if(route==='/api/level'){
 let rank=Number(b.rank),name=clean(b.name,100),points=Number(b.points);
 if(!Number.isInteger(rank)||rank<1||rank>100||!name||!Number.isFinite(points)||points<0)fail('Enter a rank from 1–100, a name and nonnegative points.');

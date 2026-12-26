@@ -81,5 +81,38 @@ button,input,textarea,select{font-family:inherit}
 .pickerPopup button:hover,.pickerPopup button.highlight{background:#b8ceff24;border-color:#b8ceff35}
 .pickerRank{font-size:12px;font-weight:800;background:#566689;color:#fff;padding:2px 6px;border-radius:5px}
 .pickerEmpty{padding:10px;color:#bdc7dc;font-size:14px}
+.submissionsPanel{margin-top:22px;padding:22px}
+.submissionsHeading,.submissionTop,.submissionMeta{display:flex;align-items:center}
+.submissionsHeading{gap:13px;margin-bottom:18px}
+.submissionsHeading h2,.submissionsHeading p{margin:0}
+.submissionsIcon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#42516d;color:#d7e5ff}
+.submissionsIcon svg{width:22px;height:22px}
+.submissionCount{margin-left:auto;background:#303b50;color:#d4e1ff;border:1px solid #52617b;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:750}
+.submissionList{display:grid;gap:12px}
+.submissionCard{background:linear-gradient(120deg,#303744b8,#242933b8);border:1px solid #485164;border-radius:13px;padding:16px 17px}
+.submissionTop{justify-content:space-between;gap:12px;align-items:flex-start}
+.submissionKicker{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:#aebbd2;font-weight:750;margin-bottom:4px}
+.submissionLevel{padding:0;background:transparent;border:0;border-radius:3px;font-size:20px;font-weight:800;color:#f1f5ff;text-align:left}
+.submissionLevel:hover{background:transparent;color:#c9dbff}
+.statusBadge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:750;border:1px solid currentColor;white-space:nowrap}
+.statusBadge i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.status-accepted{color:#92e8ae;background:#24493680}.status-pending{color:#b9d2ff;background:#30436380}
+.status-rejected{color:#ffb0bc;background:#552e3980}.status-removed{color:#f2cf98;background:#50402e80}
+.submissionMeta{gap:8px 16px;flex-wrap:wrap;margin-top:12px;color:#adb9ce;font-size:13px}
+.submissionMeta b{color:#e5ecfa;font-weight:700}.submissionMeta a{color:#c5d7ff;text-decoration:none;font-weight:700}.submissionMeta a:hover{text-decoration:underline}
+.reviewComment{margin-top:14px;padding:11px 13px;border-left:2px solid #8a9fc9;background:#1c212c80;border-radius:4px 9px 9px 4px}
+.reviewComment span{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:#aab9d5;font-weight:800}
+.reviewComment p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#e0e7f6;font-size:14px}
+.submissionEmpty{padding:18px;border:1px dashed #48536a;border-radius:12px;color:#b2bfd4;font-size:14px}
+.socialTrigger{display:inline-flex!important;align-items:center;gap:7px}
+.socialTrigger svg{width:16px;height:16px}.socialTrigger .downIcon{width:14px;height:14px;transition:transform .2s}
+.socialTrigger[aria-expanded="true"] .downIcon{transform:rotate(180deg)}
+#socials.socialMenu{width:272px;padding:9px;min-width:0}
+.socialLabel{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aebbd2;font-weight:800;padding:7px 9px 9px}
+#socials .socialLink{display:flex;align-items:center;gap:10px;padding:10px 9px;border-radius:9px}
+.socialLink span{min-width:0;flex:1}.socialLink b,.socialLink small{display:block;overflow-wrap:anywhere}.socialLink small{font-size:12px;color:#aebbd2;font-weight:500;margin-top:2px}
+.socialLink .youtubeMark{width:23px;height:23px;fill:#ff818c;stroke:none;flex-shrink:0}.socialLink .youtubePlay{fill:#292e3a}
+.socialLink .externalIcon{width:15px;height:15px;stroke:#9caac3;flex-shrink:0}
+@media(max-width:600px){.submissionsPanel{padding:14px}.submissionCard{padding:13px}.submissionLevel{font-size:18px}#socials.socialMenu{width:min(250px,calc(100vw - 90px))}}
 
 .previewNotice{padding:8px 16px;text-align:center;background:#293349;color:#dbe6ff;font-size:12px}

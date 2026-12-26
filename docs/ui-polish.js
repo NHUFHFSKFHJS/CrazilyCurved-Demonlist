@@ -45,3 +45,20 @@ function initLevelPicker(){
   };
   wrap.onfocusout=e=>{if(!wrap.contains(e.relatedTarget))close()};
 }
+function submissionHistory(){
+  let records=(state.own||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  let labels={accepted:'Accepted',pending:'Pending',rejected:'Rejected',removed:'Removed'};
+  let icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>';
+  let cards=records.map(r=>{
+    let l=level(r.levelId),status=Object.hasOwn(labels,r.status)?r.status:'pending';
+    let date=new Date(r.date),dateText=r.date&&!Number.isNaN(date.getTime())?date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+    return '<article class="submissionCard"><div class="submissionTop"><div><div class="submissionKicker">'+(l?'#'+l.rank+' · Classic list':'Record submission')+'</div>'+
+      (l?'<button class="submissionLevel" data-open-level="'+l.rank+'">'+esc(l.name)+'</button>':'<b>Unknown level</b>')+'</div>'+
+      '<span class="statusBadge status-'+status+'"><i></i>'+labels[status]+'</span></div>'+
+      '<div class="submissionMeta"><span>Progress <b>'+Number(r.progress)+'%</b></span>'+(dateText?'<span>Submitted <b>'+esc(dateText)+'</b></span>':'')+
+      (r.video&&/^https:\/\//i.test(r.video)?'<a href="'+esc(r.video)+'" target="_blank" rel="noopener noreferrer">Watch video ↗</a>':'')+'</div>'+
+      (r.comment?'<div class="reviewComment"><span>Admin comment</span><p>'+esc(r.comment)+'</p></div>':'')+'</article>';
+  }).join('');
+  return '<section class="surface submissionsPanel"><div class="submissionsHeading"><span class="submissionsIcon">'+icon+'</span><div><h2>My submissions</h2><p class="hint">Your records and review feedback.</p></div><span class="submissionCount">'+records.length+'</span></div>'+
+    (cards?'<div class="submissionList">'+cards+'</div>':'<div class="submissionEmpty">No submissions yet. Your records will appear here after you submit them.</div>')+'</section>';
+}

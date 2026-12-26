@@ -134,5 +134,41 @@ button,input,textarea,select{font-family:inherit}
 .profileLevelRow{width:100%;display:flex;align-items:center;gap:10px;text-align:left;margin:6px 0;border:1px solid #414a5a;background:#252b35;border-radius:10px}
 .countryForm{border-top:1px solid #475166;margin-top:18px;padding-top:4px}.countryForm select{margin-top:8px}
 @media(max-width:600px){.profileHeroBody{padding:0 12px 14px;gap:9px;flex-wrap:wrap;margin-top:-28px}.profileAvatar{width:60px;height:60px;border-radius:14px;font-size:25px}.profileSettingsBtn{margin-left:0}.profileName h1{font-size:24px}}
+/* Profile refinements */
+.profileHero{background:#252a34;border-color:#465268;box-shadow:inset 0 1px 0 #d6e3ff35,0 12px 30px #0002}
+.profileHeroArt{background:#252a34}
+.profileHeroArt:after{background:linear-gradient(0deg,#252a34 0%,#252a34d9 8%,#252a3460 25%,transparent 54%)}
+.heroBackdrop{inset:-32px;filter:blur(25px);opacity:.5}
+.profileHeroArt.singleArt>img{mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.profileHeroBody{margin-top:-34px;padding-bottom:20px;align-items:flex-end}
+.profileName{gap:10px}.profileIdentity .countryDisplay{margin-top:7px}
+.profilegrid{align-items:start}
+.profileLevelList{display:grid;gap:8px}
+.profileLevelRow{margin:0;padding:10px 12px;gap:9px;background:#2a303b;border-color:#424c5d;min-height:46px;transition:background .2s,border-color .2s,transform .2s}
+.profileLevelRow:hover{background:#343e4e;border-color:#7587aa;transform:translateY(-1px)}
+.profileLevelRow .rank{font-size:13px;padding:3px 7px}
+.profileLevelName{font-weight:750;overflow-wrap:anywhere}
+.profilePercent{font-size:12px;font-weight:750;color:#a8edc0;background:#31534080;border:1px solid #4b775b;border-radius:20px;padding:3px 8px;white-space:nowrap}
+.profileChevron{width:17px;height:17px;stroke:#a8b6d0;flex-shrink:0;margin-left:auto}
+.profileSide{display:grid;gap:12px}.profileSide .surface{margin:0}
+.profileScore{display:flex;align-items:center;gap:12px;padding:16px 18px;background:linear-gradient(120deg,#d8e7ff,#bfd0f0);border-color:#a9bee4;color:#304568}
+.profileStatIcon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#ffffff25;flex-shrink:0}
+.profileStatIcon svg{width:21px;height:21px}
+.profileStatLabel,.profileStatHeading h2{font-weight:800}
+.profileStatLabel{font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.profileScore strong{font-size:26px;line-height:1.2}.profileScore small{font-size:13px}
+.profileHardest{padding:16px;overflow:hidden}
+.profileStatHeading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.profileStatHeading .profileStatIcon{background:#414c65;color:#d6e3ff;width:34px;height:34px}
+.profileStatHeading h2{font-size:17px;margin:0}
+.hardestPreview{position:relative;display:block;width:100%;aspect-ratio:16/8;overflow:hidden;padding:0;border:1px solid #515c70;border-radius:11px;background:#263044;text-align:left}
+.hardestPreview img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.hardestPreview:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#10131de8,transparent 70%);pointer-events:none}
+.hardestFallback{position:absolute;inset:0;display:grid;place-items:center;font-size:45px;color:#8799bc}
+.hardestCaption{position:absolute;z-index:1;bottom:10px;left:11px;right:11px;display:flex;align-items:center;gap:8px;color:#fff}
+.hardestCaption b{overflow-wrap:anywhere}.hardestCaption .rank{font-size:13px}
+.hardestPreview:hover{border-color:#a3b9e9;box-shadow:0 0 16px #a2baff35}
+@media(max-width:600px){.profileHeroBody{margin-top:-25px;padding-bottom:14px}.profileScore{padding:13px}.profileLevelRow{gap:6px;padding:9px}.profilePercent{padding:2px 6px}}
+@media(prefers-reduced-motion:reduce){.profileLevelRow:hover{transform:none}}
 
 .previewNotice{padding:8px 16px;text-align:center;background:#293349;color:#dbe6ff;font-size:12px}

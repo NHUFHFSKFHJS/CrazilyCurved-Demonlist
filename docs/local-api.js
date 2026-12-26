@@ -15,6 +15,9 @@ async function loadDemo(){
 }
 function storeDemo(){localStorage.setItem(localKey,JSON.stringify(demo))}
 async function localApi(route,b={}){
+ if(typeof SUPABASE_CONFIG!=='undefined'&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey){
+  document.getElementById('previewNotice')?.remove();return supabaseApi(route,b);
+ }
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
  let pub=x=>({id:x.id,name:x.name,admin:!!x.admin});
  let fail=m=>{throw Error(m)};

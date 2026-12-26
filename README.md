@@ -21,3 +21,7 @@ After changing the frontend, run `node build-pages.cjs` to regenerate `docs/`. P
 ## Run on Windows
 
 Extract or clone the repository and double-click `start.bat`.
+
+## Shared accounts
+
+See [Supabase setup](SUPABASE-SETUP.md) for the optional hosted backend and row-level security schema. The backend is not configured until a Supabase project is connected.

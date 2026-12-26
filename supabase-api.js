@@ -1,0 +1,76 @@
+// Supabase Auth and PostgREST adapter. RLS enforces permissions.
+const sbSessionKey='crazilycurved-supabase-session-v1';
+let sbSession=null;
+try{sbSession=JSON.parse(localStorage.getItem(sbSessionKey))}catch{}
+function setSbSession(s){
+  sbSession=s?.access_token?s:null;
+  if(sbSession)localStorage.setItem(sbSessionKey,JSON.stringify(sbSession));
+  else localStorage.removeItem(sbSessionKey);
+}
+async function sbRequest(route,method='GET',body,token){
+  const base=SUPABASE_CONFIG.url.replace(/\/$/,'');
+  const res=await fetch(base+route,{method,headers:{
+    apikey:SUPABASE_CONFIG.anonKey,
+    Authorization:'Bearer '+(token||sbSession?.access_token||SUPABASE_CONFIG.anonKey),
+    'Content-Type':'application/json',Prefer:'return=representation'
+  },body:body===undefined?undefined:JSON.stringify(body)});
+  const raw=await res.text();let data;
+  try{data=raw?JSON.parse(raw):null}catch{throw Error('Invalid backend response.')}
+  if(!res.ok)throw Error(data?.msg||data?.message||data?.error_description||'Backend request failed.');
+  return data;
+}
+async function sbRefresh(){
+  if(!sbSession)return;
+  if(sbSession.expires_at && sbSession.expires_at*1000>Date.now()+60000)return;
+  try{setSbSession(await sbRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:sbSession.refresh_token},SUPABASE_CONFIG.anonKey))}
+  catch{setSbSession(null)}
+}
+const sbEmail=name=>String(name).trim().toLowerCase()+'@users.crazilycurved.example.com';
+const sbRecord=r=>({id:r.id,userId:r.user_id,levelId:r.level_id,progress:r.progress,video:r.video||'',notes:r.notes||'',status:r.status||'accepted',comment:r.comment||'',date:r.date});
+async function supabaseApi(route,b={}){
+  await sbRefresh();const req=sbRequest;
+  if(route==='register'||route==='login'){
+    let name=String(b.name||'').trim();
+    if(!/^[a-zA-Z0-9_-]{3,32}$/.test(name))throw Error('Use 3–32 letters, numbers, _ or -.');
+    let session=await req(route==='register'?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',
+      route==='register'?{email:sbEmail(name),password:b.password,data:{username:name}}:{email:sbEmail(name),password:b.password},SUPABASE_CONFIG.anonKey);
+    if(!session?.access_token)throw Error('Email confirmation is enabled. Disable it for username-only accounts.');
+    setSbSession(session);return {ok:true};
+  }
+  if(route==='logout'){
+    try{if(sbSession)await req('/auth/v1/logout','POST',{})}finally{setSbSession(null)}
+    return {ok:true};
+  }
+  if(route==='state'){
+    let [levels,players,publicRecords]=await Promise.all([
+      req('/rest/v1/levels?select=*&order=rank.asc'),
+      req('/rest/v1/profiles?select=id,name,admin'),
+      req('/rest/v1/public_records?select=*')
+    ]);
+    let user=players.find(p=>p.id===sbSession?.user?.id)||null,own=[],pending=[];
+    if(user){
+      own=(await req('/rest/v1/records?select=*&user_id=eq.'+user.id)).map(sbRecord);
+      if(user.admin)pending=(await req('/rest/v1/records?select=*&order=date.desc')).map(sbRecord);
+    }
+    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),own,pending};
+  }
+  if(!sbSession?.user?.id)throw Error('Sign in first.');
+  if(route==='password'){
+    await req('/auth/v1/token?grant_type=password','POST',{email:sbSession.user.email,password:b.current},SUPABASE_CONFIG.anonKey);
+    await req('/auth/v1/user','PUT',{password:b.newPassword});return {ok:true};
+  }
+  if(route==='submit'){
+    await req('/rest/v1/records','POST',{user_id:sbSession.user.id,level_id:b.levelId,progress:b.progress,video:b.video,notes:b.notes,status:'pending',comment:''});return {ok:true};
+  }
+  if(route==='review'){
+    let rows=await req('/rest/v1/records?id=eq.'+encodeURIComponent(b.id),'PATCH',{status:b.status,comment:b.comment});
+    if(!rows?.length)throw Error('Review was not saved. Check admin access.');return {ok:true};
+  }
+  if(route==='level'){
+    let row={rank:b.rank,name:b.name,creator:b.creator,verifier:b.verifier,points:b.points,thumbnail:b.thumbnail||''};
+    let rows=await req('/rest/v1/levels'+(b.id?'?id=eq.'+encodeURIComponent(b.id):''),b.id?'PATCH':'POST',row);
+    if(!rows?.length)throw Error('Level was not saved. Check admin access.');return {ok:true};
+  }
+  if(route==='promote'){await req('/rest/v1/rpc/grant_admin','POST',{target_name:b.name});return {ok:true}};
+  throw Error('Unavailable.');
+}

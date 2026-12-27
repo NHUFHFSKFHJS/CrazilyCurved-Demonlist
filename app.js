@@ -34,7 +34,7 @@ let html=toolbar('Search levels');
 for(let [start,end,label] of [[1,75,'Main list'],[76,100,'Extended list']]){
 let subset=slots.filter(l=>l.rank>=start&&l.rank<=end&&(!query||[l.name||'Empty slot',l.creator,l.verifier,l.rank].join(' ').toLowerCase().includes(query))&&(filter!=='completed'||(state.user&&best(state.user.id).some(r=>r.levelId===l.id))));
 if(!subset.length)continue;
-html+='<div class="section">'+label+' <span>#'+start+'–'+end+'</span></div><div class="cards '+(view==='grid'?'grid':'')+'">'+subset.map(l=>'<button class="card '+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'completed':'')+'" data-level="'+l.rank+'">'+thumb(l)+'<div class="info"><div class="heading"><span class="rank">#'+l.rank+'</span><span>'+esc(l.name||'Empty slot')+'</span></div><div class="meta">'+(l.name?esc(l.creator||'Unknown creator')+(l.verifier?' <span class="metaDot">·</span> '+verifiedName(l.verifier):''):'Add level details')+'</div><span class="pts">'+(l.name?points(l.points)+' PTS':'— PTS')+'</span>'+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'<span class="completionTag">✓ Completed</span>':'')+'</div><span class="shine" aria-hidden="true"></span></button>').join('')+'</div>'}
+html+='<div class="section">'+label+' <span>#'+start+'–'+end+'</span></div><div class="cards '+(view==='grid'?'grid':'')+'">'+subset.map(l=>'<button class="card '+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'completed':'')+'" data-level="'+l.rank+'">'+thumb(l)+'<div class="info"><div class="heading"><span class="rank">#'+l.rank+'</span><span>'+esc(l.name||'Empty slot')+'</span></div><div class="meta">'+(l.name?esc(firstCreator(l.creator)||'Unknown creator')+(l.verifier?' <span class="metaDot">·</span> '+verifiedName(l.verifier):''):'Add level details')+'</div><span class="pts">'+(l.name?points(l.points)+' PTS':'— PTS')+'</span>'+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'<span class="completionTag">✓ Completed</span>':'')+'</div><span class="shine" aria-hidden="true"></span></button>').join('')+'</div>'}
 return html||'<p class="hint">No matching levels.</p>'}
 function playerPage(){return polishedPlayerPage()}
 function profilePage(id){return polishedProfilePage(id)}
@@ -145,3 +145,7 @@ function removeRecordDialog(id){
 }
 let initialRoute=location.hash.match(/^#level\/(\d{1,3})$/);if(initialRoute&&Number(initialRoute[1])>=1&&Number(initialRoute[1])<=100){page='level';profileId=initialRoute[1]}
 drawSnow();refresh().catch(()=>toast('Could not connect to the server.'));
+// Keep the full creator credit in storage while showing the first name on cards.
+function firstCreator(credit){
+  return String(credit||'').split(/,|\s+&\s+|\s+and\s+/i).map(s=>s.trim()).find(Boolean)||'';
+}

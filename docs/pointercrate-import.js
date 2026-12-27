@@ -47,40 +47,54 @@ function pointerImportDialog(){
     field('Starting points','pointerPoints','number',1000,'min="0" step="0.01" required')+'</div>'+
     '<p class="hint">List percent decreases by 5 per level. Split ranges that would fall below 1%. Points decrease by 40, down to 0. Existing levels shift down to make room.</p>'+
     '<div class="actions"><button type="button" id="pointerPreviewButton">Preview range</button></div>'+
-    '<p id="pointerMessage" class="hint" role="status"></p><div id="pointerPreview" class="pointerPreview"></div>'+
-    '<div class="actions"><button class="primary" id="pointerSubmit" disabled type="submit">Import levels</button></div></form>');
-  let entries=[],source='',request=0;
+    '<p id="pointerMessage" class="hint" role="status" aria-live="polite">Press Import levels to load a preview, then confirm.</p><div id="pointerPreview" class="pointerPreview"></div>'+
+    '<div class="actions"><button class="primary" id="pointerSubmit" type="submit">Import levels</button></div></form>');
+  let entries=[],source='',request=0,loading=false,saving=false,form=$('pointerForm');
+  let active=()=>form.isConnected&&$('modal').open;
   let sourceKey=s=>s.from+':'+s.to;
   function showPreview(){
     let s=pointerRangeSettings(),valid=true;
     try{validatePointerSettings(s)}catch(e){valid=false;$('pointerMessage').textContent=e.message}
     let matching=entries.length&&source===sourceKey(s);
     let duplicates=matching?entries.filter(e=>!e.gd_id||state.levels.some(l=>String(l.gd_id)===e.gd_id||l.name.trim().toLowerCase()===e.name.trim().toLowerCase())):[];
-    $('pointerSubmit').disabled=!(valid&&matching&&!duplicates.length);
+    $('pointerSubmit').disabled=loading||saving||!valid||!!duplicates.length;
+    $('pointerSubmit').textContent=saving?'Importing…':loading?'Loading preview…':matching?'Confirm import':'Import levels';
+    $('pointerPreviewButton').disabled=loading||saving;
     $('pointerPreview').innerHTML=matching&&valid?entries.map((e,i)=>
       '<div class="pointerRow"><span class="rank">#'+(s.startRank+i)+'</span><b>'+esc(e.name)+'</b>'+
       '<span>'+Math.max(1,s.startPercent-5*i)+'%</span><small>'+points(Math.max(0,s.startPoints-40*i))+' pts</small></div>').join(''):'';
     if(duplicates.length)$('pointerMessage').textContent='A level is already on your list or has no GD ID. Choose a different range.';
     else if(matching&&!valid)$('pointerMessage').textContent='Check the destination rank and import settings.';
-    else if(matching)$('pointerMessage').textContent=entries.length+' levels ready to import.';
+    else if(matching)$('pointerMessage').textContent=entries.length+' levels ready. Press Confirm import to save them.';
+    else if(!loading&&!saving)$('pointerMessage').textContent='Press Import levels to load a preview, then confirm.';
   }
-  $('pointerForm').oninput=()=>{request++;showPreview()};
-  $('pointerPreviewButton').onclick=async()=>{
-    let s=pointerRangeSettings(),seq=++request;entries=[];source='';showPreview();
+  form.oninput=()=>{request++;loading=false;showPreview()};
+  async function loadPreview(){
+    let s=pointerRangeSettings(),seq=++request;entries=[];source='';loading=true;showPreview();
     try{
       validatePointerSettings(s);$('pointerMessage').textContent='Loading Pointercrate levels…';
-      let result=await fetchPointerRange(s.from,s.to,(n,total)=>{if(seq===request&&$('pointerMessage'))$('pointerMessage').textContent='Loading details '+n+' / '+total+'…'});
-      if(seq!==request||!$('pointerForm'))return;
-      entries=result;source=sourceKey(s);showPreview();
-    }catch(e){if(seq===request&&$('pointerMessage'))$('pointerMessage').textContent=e.message}
-  };
-  $('pointerForm').onsubmit=e=>{e.preventDefault();perform(async()=>{
-    let s=pointerRangeSettings();validatePointerSettings(s);
-    if(!entries.length||source!==sourceKey(s)||$('pointerSubmit').disabled)throw Error('Preview the range first.');
-    $('pointerSubmit').disabled=true;
+      let result=await fetchPointerRange(s.from,s.to,(n,total)=>{if(seq===request&&active())$('pointerMessage').textContent='Loading details '+n+' / '+total+'…'});
+      if(seq!==request||!active())return;
+      entries=result;source=sourceKey(s);loading=false;showPreview();
+    }catch(e){
+      if(seq===request&&active()){loading=false;showPreview();$('pointerMessage').textContent='Could not load preview. '+e.message}
+    }
+  }
+  $('pointerPreviewButton').onclick=loadPreview;
+  form.onsubmit=async e=>{
+    e.preventDefault();if(loading||saving)return;
+    let s=pointerRangeSettings();
+    try{validatePointerSettings(s)}catch(err){$('pointerMessage').textContent=err.message;return}
+    if(!entries.length||source!==sourceKey(s)){await loadPreview();return}
+    if($('pointerSubmit').disabled)return;
+    saving=true;$('pointerSubmit').disabled=true;$('pointerSubmit').textContent='Importing…';$('pointerPreviewButton').disabled=true;
+    $('pointerMessage').textContent='Importing levels…';
     try{
-      await api('pointerImport',{entries,settings:s});$('modal').close();await refresh();toast('Pointercrate levels imported.');
-    }catch(err){showPreview();throw err}
-  })};
+      await api('pointerImport',{entries,settings:s});$('modal').close();
+      try{await refresh();toast('Pointercrate levels imported.')}catch{toast('Levels imported. Reload to see the updated list.')}
+    }catch(err){
+      saving=false;if(active()){showPreview();$('pointerMessage').textContent='Import failed. '+err.message}
+    }
+  };
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-pointer-import]'))pointerImportDialog()});

@@ -57,17 +57,20 @@ async function fetchPointerRange(from,to,onProgress){
   }));
 }
 function pointerImportDialog(){
+  let anchor=state.levels.find(l=>l.rank===20);
+  let suggested=anchor?Math.max(0,Number(anchor.points)-rankPointDrop(20,45)):1000;
   modal('<h2>Import from Pointercrate</h2><p class="hint">Choose a Pointercrate range. List percentages come from matching Global Demonlist levels.</p>'+
     '<form id="pointerForm"><div class="pointerFields">'+
     field('Pointercrate from','pointerFrom','number',45,'min="1" required')+
     field('Pointercrate to','pointerTo','number',60,'min="1" required')+
     field('Your starting rank','pointerRank','number',45,'min="1" max="100" required')+
-    field('Starting points','pointerPoints','number',1000,'min="0" step="0.01" required')+'</div>'+
-    '<p class="hint">Already listed levels are skipped. New levels shift existing placements down to make room. Points decrease by 40, down to 0. Missing list percentages can be entered in the preview or left blank.</p>'+
+    field('Starting points','pointerPoints','number',suggested,'min="0" step="0.01" required')+'</div>'+
+    '<p class="hint">Already listed levels are skipped. Points decrease by 40 per rank through #20, then by 3 per rank, down to 0. For ranks below #20, scores follow the current #20 score when available.</p>'+
     '<div class="actions"><button type="button" id="pointerPreviewButton">Preview range</button></div>'+
     '<p id="pointerMessage" class="hint" role="status" aria-live="polite">Press Import levels to load a preview, then confirm.</p><div id="pointerPreview" class="pointerPreview"></div>'+
     '<div class="actions"><button class="primary" id="pointerSubmit" type="submit">Import levels</button></div></form>');
   let entries=[],source='',request=0,loading=false,saving=false,form=$('pointerForm');
+  if(anchor)$('pointerPoints').readOnly=true;
   let active=()=>form.isConnected&&$('modal').open;
   form.addEventListener('invalid',e=>{
     $('pointerMessage').textContent='Check the highlighted field before confirming. List percentages must be blank or between 1 and 100.';
@@ -91,13 +94,18 @@ function pointerImportDialog(){
       '<div class="pointerRow pointerSkipped"><span class="rank">Skip</span><b>'+esc(e.name)+'</b><small>'+esc(reason)+'</small></div>':
       '<div class="pointerRow"><span class="rank">#'+rank+'</span><b>'+esc(e.name)+'</b>'+
       '<label class="pointerPercentLabel">List %<input type="number" min="1" max="100" step="1" data-pointer-percent="'+i+'" value="'+(e.list_percent??'')+'" placeholder="—" aria-label="List percent for '+esc(e.name)+'"></label>'+
-      '<small>'+points(Math.max(0,s.startPoints-40*(rank-s.startRank)))+' pts</small></div>').join(''):'';
+      '<small>'+points(Math.max(0,s.startPoints-rankPointDrop(s.startRank,rank)))+' pts</small></div>').join(''):'';
     if(matching&&valid)updateMessage(ready.map(r=>r.entry),skipped);
     else if(valid&&!loading&&!saving)$('pointerMessage').textContent='Press Import levels to load a preview, then confirm.';
   }
   form.oninput=e=>{
     let index=e.target.dataset.pointerPercent;
     if(index!==undefined){entries[Number(index)].list_percent=e.target.value===''?null:Number(e.target.value);return}
+    if(e.target.id==='pointerRank'&&anchor&&Number(e.target.value)>=1){
+      let rank=Number(e.target.value);
+      $('pointerPoints').value=rank>=20?Math.max(0,Number(anchor.points)-rankPointDrop(20,rank)):
+        Number(anchor.points)+rankPointDrop(rank,20);
+    }
     request++;loading=false;showPreview();
   };
   async function loadPreview(){

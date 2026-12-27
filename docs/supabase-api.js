@@ -27,6 +27,17 @@ async function sbRefresh(){
 }
 const sbEmail=name=>String(name).trim().toLowerCase()+'@users.crazilycurved.example.com';
 const sbRecord=r=>({id:r.id,userId:r.user_id,levelId:r.level_id,progress:r.progress,video:r.video||'',notes:r.notes||'',status:r.status||'accepted',comment:r.comment||'',date:r.date});
+async function sbAlignLowerScores(){
+  let levels=await sbRequest('/rest/v1/levels?select=id,rank,points&order=rank.asc');
+  let anchor=levels.find(l=>l.rank===20);
+  if(!anchor)return;
+  for(let l of levels.filter(l=>l.rank>20)){
+    let score=Math.max(0,Number(anchor.points)-rankPointDrop(20,l.rank));
+    if(Number(l.points)===score)continue;
+    let changed=await sbRequest('/rest/v1/levels?id=eq.'+encodeURIComponent(l.id),'PATCH',{points:score});
+    if(!changed?.length)throw Error('Could not update lower-rank scores.');
+  }
+}
 async function supabaseApi(route,b={}){
   await sbRefresh();const req=sbRequest;
   if(route==='register'||route==='login'){
@@ -60,7 +71,14 @@ async function supabaseApi(route,b={}){
     return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit,verifierLinks};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
-  if(route==='pointerImport'){let s=b.settings;await req('/rest/v1/rpc/import_pointercrate_levels_from_catalog','POST',{entries:b.entries,start_rank:s.startRank,start_points:s.startPoints});return {ok:true}}
+  if(route==='pointerImport'){
+    let s=b.settings;
+    // Insert first, then align scores using the current #20 as the anchor.
+    await req('/rest/v1/rpc/import_pointercrate_levels_from_catalog','POST',{entries:b.entries,start_rank:s.startRank,start_points:s.startPoints});
+    try{await sbAlignLowerScores()}catch{throw Error('Levels were imported, but lower-rank scores could not be fully updated. Use the admin score repair action.')}
+    return {ok:true};
+  }
+  if(route==='alignScores'){await sbAlignLowerScores();return {ok:true}}
   if(route==='linkVerifier'){await req('/rest/v1/rpc/link_verifier','POST',{verifier_name:b.verifier,target_name:b.name});return {ok:true}}
   if(route==='avatar'||route==='avatarUpload'){
     let uid=sbSession.user.id,base=SUPABASE_CONFIG.url.replace(/\/$/,''),
@@ -105,7 +123,9 @@ async function supabaseApi(route,b={}){
     let row={rank:b.rank,name:b.name,creator:b.creator,verifier:b.verifier,points:b.points,thumbnail:b.thumbnail||'',
       gd_id:b.gd_id||'',duration:b.duration||'',
       game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
-    await req('/rest/v1/rpc/save_ranked_level','POST',{target_id:b.id||null,details:row});return {ok:true};
+    await req('/rest/v1/rpc/save_ranked_level','POST',{target_id:b.id||null,details:row});
+    try{await sbAlignLowerScores()}catch{throw Error('Level saved, but lower-rank scores need the admin score repair action.')}
+    return {ok:true};
   }
   if(route==='promote'){await req('/rest/v1/rpc/grant_admin','POST',{target_name:b.name});return {ok:true}};
   throw Error('Unavailable.');

@@ -1,4 +1,4 @@
-const {planRankChange}=require('./rank-order.js');
+const {planRankChange,rankPointDrop}=require('./rank-order.js');
 const {applyPointerImport}=require('./pointer-import-core.js');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {COUNTRY_CODES}=require('./country-data.js');
@@ -71,6 +71,13 @@ if(!level||!Number.isInteger(progress)||progress<1||progress>100||!video)fail('C
 if(b.agree!==true)fail('Agree to the submission guidelines.');
 db.records.push({id:id(),userId:user.id,levelId:level.id,progress,video,notes:clean(b.notes,2000),status:'pending',comment:'',date:new Date().toISOString()});save();return send(res,200,{ok:true})}
 if(!user.admin)fail('Admin access required.',403);
+if(route==='/api/alignScores'){
+let anchor=db.levels.find(l=>l.rank===20);if(!anchor)fail('Rank #20 is required to align scores.');
+for(let l of db.levels.filter(l=>l.rank>20)){
+ let score=Math.max(0,anchor.points-rankPointDrop(20,l.rank));
+ if(l.points!==score){l.points=score;(db.history??=[]).push({level_id:l.id,rank:l.rank,points:score,date:new Date().toISOString()})}
+}
+save();return send(res,200,{ok:true})}
 if(route==='/api/review'){
 let r=db.records.find(r=>r.id===b.id);if(!r||!['accepted','rejected'].includes(b.status))fail('Invalid review.');
 if(r.status!==b.status)(db.audit??=[]).unshift({record_id:r.id,actor_id:user.id,previous_status:r.status,new_status:b.status,reason:clean(b.comment,2000),date:new Date().toISOString()});
@@ -85,7 +92,7 @@ let rank=Number(b.rank),name=clean(b.name,100),points=Number(b.points);
 if(!Number.isInteger(rank)||rank<1||rank>100||!name||!Number.isFinite(points)||points<0)fail('Enter a rank from 1–100, a name and nonnegative points.');
 let existing=db.levels.find(l=>l.id===b.id),occupied=db.levels.find(l=>l.rank===rank&&l.id!==b.id);
 let moves=planRankChange(db.levels,rank,b.id);
-for(let m of moves){let x=db.levels.find(l=>l.id===m.id);if(m.rank>x.rank)x.points=Math.max(0,x.points-40);x.rank=m.rank;(db.history??=[]).push({level_id:x.id,rank:x.rank,points:x.points,date:new Date().toISOString()})}
+for(let m of moves){let x=db.levels.find(l=>l.id===m.id);if(m.rank>x.rank)x.points=Math.max(0,x.points-rankPointDrop(x.rank,m.rank));x.rank=m.rank;(db.history??=[]).push({level_id:x.id,rank:x.rank,points:x.points,date:new Date().toISOString()})}
 let changed=!existing||existing.rank!==rank||existing.points!==points;
 let l={id:existing?.id||id(),rank,name,creator:clean(b.creator,100),verifier:clean(b.verifier,100),points,thumbnail:safeUrl(clean(b.thumbnail,500)),
 gd_id:clean(b.gd_id,30),copy_password:clean(b.copy_password??existing?.copy_password,50),duration:clean(b.duration,30),object_count:b.object_count===undefined?(existing?.object_count??null):Number.isInteger(b.object_count)&&b.object_count>=0?b.object_count:null,

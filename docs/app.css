@@ -254,4 +254,8 @@ button,input,textarea,select{font-family:inherit}
 .pointerPercentLabel input{padding:5px 7px;width:100%;border-radius:7px;font-size:14px}
 @media(max-width:480px){.pointerRow{grid-template-columns:auto minmax(0,1fr) 66px}.pointerRow small{grid-column:2 / 4}}
 
+.pointerSkipped{opacity:.7}
+.pointerSkipped small{grid-column:3 / 5}
+.pointerSkipped .rank{background:#424a59}
+
 .previewNotice{padding:8px 16px;text-align:center;background:#293349;color:#dbe6ff;font-size:12px}

@@ -1,0 +1,26 @@
+function applyPointerImport(levels,history,entries,settings,makeId){
+  let plan=typeof module!=='undefined'&&module.exports?require('./rank-order.js').planRankChange:planRankChange;
+  let {startRank,startPercent,startPoints}=settings;
+  if(!Array.isArray(entries)||entries.length<1||entries.length>100||
+     !Number.isInteger(startRank)||startRank<1||startRank+entries.length-1>100||
+     !Number.isInteger(startPercent)||startPercent<1||startPercent>100||
+     !Number.isFinite(startPoints)||startPoints<0||startPercent-5*(entries.length-1)<1)throw Error('Check import settings.');
+  let next=levels.map(l=>({...l})),log=history.slice();
+  for(let [i,item] of entries.entries()){
+    let name=String(item.name||'').trim(),gid=String(item.gd_id||'');
+    if(!name||name.length>100||!/^\d+$/.test(gid))throw Error('Invalid level details.');
+    if(next.some(l=>String(l.gd_id)===gid||String(l.name).trim().toLowerCase()===name.toLowerCase()))
+      throw Error('Level already exists: '+name);
+    let rank=startRank+i;
+    for(let move of plan(next,rank)){
+      let l=next.find(x=>x.id===move.id);l.rank=move.rank;l.points=Math.max(0,Number(l.points)-40);
+      log.push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()});
+    }
+    let l={id:makeId(),rank,name,gd_id:gid,creator:String(item.creator||''),verifier:String(item.verifier||''),
+      thumbnail:String(item.thumbnail||''),video_url:String(item.video_url||''),points:Math.max(0,startPoints-40*i),
+      list_percent:Math.max(1,startPercent-5*i),list_points:null};
+    next.push(l);log.push({level_id:l.id,rank,points:l.points,date:new Date().toISOString()});
+  }
+  return {levels:next,history:log};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={applyPointerImport};

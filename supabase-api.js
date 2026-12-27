@@ -60,6 +60,7 @@ async function supabaseApi(route,b={}){
     return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit,verifierLinks};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
+  if(route==='pointerImport'){let s=b.settings;await req('/rest/v1/rpc/import_pointercrate_levels','POST',{entries:b.entries,start_rank:s.startRank,start_percent:s.startPercent,start_points:s.startPoints});return {ok:true}}
   if(route==='linkVerifier'){await req('/rest/v1/rpc/link_verifier','POST',{verifier_name:b.verifier,target_name:b.name});return {ok:true}}
   if(route==='avatar'||route==='avatarUpload'){
     let uid=sbSession.user.id,base=SUPABASE_CONFIG.url.replace(/\/$/,''),

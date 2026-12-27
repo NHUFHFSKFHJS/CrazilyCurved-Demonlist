@@ -1,4 +1,5 @@
 const {planRankChange}=require('./rank-order.js');
+const {applyPointerImport}=require('./pointer-import-core.js');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {COUNTRY_CODES}=require('./country-data.js');
 const {promisify}=require('node:util'),scrypt=promisify(crypto.scrypt);
@@ -23,7 +24,7 @@ if(!['localhost','127.0.0.1'].includes(host))fail('Local access only.',403);
 let url=new URL(req.url,'http://'+req.headers.host),token=(req.headers.cookie||'').match(/(?:^|;\s*)cc_session=([a-f0-9]+)/)?.[1],session=sessions.get(token);
 let user=session&&session.expires>Date.now()?db.users.find(u=>u.id===session.uid):null;
 if(!url.pathname.startsWith('/api/')){
-let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/verifier-profiles.js':'verifier-profiles.js','/demonlist-import.js':'demonlist-import.js','/base.css':'base.css','/app.css':'app.css'};
+let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/verifier-profiles.js':'verifier-profiles.js','/demonlist-import.js':'demonlist-import.js','/pointer-import-core.js':'pointer-import-core.js','/pointercrate-import.js':'pointercrate-import.js','/base.css':'base.css','/app.css':'app.css'};
 let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
@@ -93,7 +94,10 @@ list_percent:b.list_percent??null,list_points:b.list_points??null};
 if(existing)Object.assign(existing,l);else db.levels.push(l);
 if(changed)(db.history??=[]).push({level_id:l.id,rank,points,date:new Date().toISOString()});
 save();return send(res,200,{ok:true})}
-if(route==='/api/linkVerifier'){
+if(route==='/api/pointerImport'){
+let result=applyPointerImport(db.levels,db.history||[],b.entries,b.settings,id);
+db.levels=result.levels;db.history=result.history;save();return send(res,200,{ok:true})}
+if(route==='/api/linkVerifier'){ 
 let key=clean(b.verifier,100).toLowerCase(),name=clean(b.name,32).toLowerCase();
 if(!key||!db.levels.some(l=>String(l.verifier||'').trim().toLowerCase()===key))fail('Verifier not found.');
 let target=name?db.users.find(u=>u.name.toLowerCase()===name):null;

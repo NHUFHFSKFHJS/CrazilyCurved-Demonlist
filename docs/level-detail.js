@@ -32,7 +32,7 @@ function detailPage(rank){
     (l.gd_id&&/^\d+$/.test(l.gd_id)?'<a class="softbutton" href="https://gdbrowser.com/'+l.gd_id+'" target="_blank" rel="noopener noreferrer">↗ GD Browser</a>':'<button disabled>↗ GD Browser</button>')+
     (state.user?.admin?'<button data-edit-level="'+esc(l.id)+'">Edit level</button>':'')+'</div>'+
     '<div class="detailtabs"><button data-detail-tab="records" class="'+(detailTab==='records'?'selected':'')+'">♜ Records <span>'+records.length+'</span></button><button data-detail-tab="history" class="'+(detailTab==='history'?'selected':'')+'">⌁ Placement history</button></div>'+tabContent+'</div>'+
-    '<aside><div class="surface levelstats"><div class="statlabel">LEVEL DETAILS</div>'+row('ID',l.gd_id,true)+row('Length',l.duration)+row('Version',l.game_version)+'</div>'+
+    '<aside><div class="surface levelstats"><div class="statlabel">LEVEL DETAILS</div>'+row('ID',l.gd_id,true)+row('Length',l.duration)+row('Version',l.game_version)+(l.list_percent!=null?row('List percent',l.list_percent+'%'):'')+'</div>'+
     score('TOTAL SCORE (100%)',l.points)+(l.list_percent!=null&&l.list_points!=null?score('LIST PERCENT ('+Number(l.list_percent)+'%)',l.list_points):'')+'</aside></div></div>';
 }
 function detailedLevelEditor(id){

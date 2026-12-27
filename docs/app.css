@@ -241,4 +241,12 @@ button,input,textarea,select{font-family:inherit}
 .gdlResult:hover{border-color:#a7bee8;background:#39465a}
 .gdlResult small{display:block;color:#b8c7df;margin-top:3px}
 
+.pointerFields{display:grid;grid-template-columns:minmax(130px,1fr) minmax(100px,1fr);gap:10px 14px;align-items:center}
+.pointerFields .fieldlabel{margin:0}
+.pointerPreview{max-height:280px;overflow:auto;display:grid;gap:6px}
+.pointerRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid #47546a;background:#293343;border-radius:10px}
+.pointerRow b{overflow-wrap:anywhere}
+.pointerRow small{color:#bdcce4;text-align:right}
+@media(max-width:480px){.pointerFields{grid-template-columns:1fr;gap:5px}.pointerRow{grid-template-columns:auto minmax(0,1fr) auto}.pointerRow small{grid-column:2 / 4}}
+
 .previewNotice{padding:8px 16px;text-align:center;background:#293349;color:#dbe6ff;font-size:12px}

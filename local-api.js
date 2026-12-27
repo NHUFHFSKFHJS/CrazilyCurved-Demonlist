@@ -65,7 +65,10 @@ async function localApi(route,b={}){
     gd_id:b.gd_id||'',copy_password:b.copy_password??x?.copy_password??'',duration:b.duration||'',object_count:b.object_count??x?.object_count??null,game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
   if(!x||x.rank!==l.rank||x.points!==l.points)(d.history??=[]).push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()});
   if(x)Object.assign(x,l);else d.levels.push(l);
- }else if(route==='linkVerifier'){
+ }else if(route==='pointerImport'){
+  let result=applyPointerImport(d.levels,d.history||[],b.entries,b.settings,()=>crypto.randomUUID());
+  d.levels=result.levels;d.history=result.history;
+ }else if(route==='linkVerifier'){ 
   let key=String(b.verifier||'').trim().toLowerCase(),name=String(b.name||'').trim().toLowerCase();
   if(!key||!d.levels.some(l=>String(l.verifier||'').trim().toLowerCase()===key))fail('Verifier not found.');
   let target=name?d.users.find(x=>x.name.toLowerCase()===name):null;

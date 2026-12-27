@@ -28,7 +28,7 @@ function polishedAdminPage(){
     '<div class="reviewFilters">'+['accepted','rejected','removed'].map(s=>'<button data-review-filter="'+s+'" class="'+(reviewedFilter===s?'selected':'')+'">'+s[0].toUpperCase()+s.slice(1)+' <span>'+all.filter(r=>r.status===s).length+'</span></button>').join('')+'</div>'+
     (reviewed.length?'<div class="adminRecordList">'+reviewed.map(r=>adminRecordRow(r,'reviewed')).join('')+'</div>':'<div class="submissionEmpty">No '+reviewedFilter+' records.</div>')+'</section>'+
     reviewAuditMarkup()+
-    '<section class="surface adminSection"><div class="adminSectionHead"><div><h2>Levels</h2><p class="hint">Manage list placements and details.</p></div><div class="actions"><button class="primary" data-action="newLevel">＋ Add level</button><button data-action="promote">Grant admin access</button><button data-link-verifier>Link verifier account</button></div></div>'+
+    '<section class="surface adminSection"><div class="adminSectionHead"><div><h2>Levels</h2><p class="hint">Manage list placements and details.</p></div><div class="actions"><button class="primary" data-action="newLevel">＋ Add level</button><button data-pointer-import>Import Pointercrate range</button><button data-action="promote">Grant admin access</button><button data-link-verifier>Link verifier account</button></div></div>'+
     (state.levels.length?state.levels.slice().sort((a,b)=>a.rank-b.rank).map(l=>'<div class="voteitem"><span class="name">#'+l.rank+' '+esc(l.name)+'</span><button data-edit-level="'+esc(l.id)+'">Edit</button></div>').join(''):'<p class="hint">No levels added yet.</p>')+'</section>';
 }
 function reviewDecisionDialog(id,status){

@@ -23,7 +23,7 @@ if(!['localhost','127.0.0.1'].includes(host))fail('Local access only.',403);
 let url=new URL(req.url,'http://'+req.headers.host),token=(req.headers.cookie||'').match(/(?:^|;\s*)cc_session=([a-f0-9]+)/)?.[1],session=sessions.get(token);
 let user=session&&session.expires>Date.now()?db.users.find(u=>u.id===session.uid):null;
 if(!url.pathname.startsWith('/api/')){
-let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/verifier-profiles.js':'verifier-profiles.js','/base.css':'base.css','/app.css':'app.css'};
+let files={'/':'index.html','/app.js':'app.js','/level-detail.js':'level-detail.js','/ui-polish.js':'ui-polish.js','/country-data.js':'country-data.js','/profile-polish.js':'profile-polish.js','/avatar-settings.js':'avatar-settings.js','/moderation-ui.js':'moderation-ui.js','/rank-order.js':'rank-order.js','/verifier-profiles.js':'verifier-profiles.js','/demonlist-import.js':'demonlist-import.js','/base.css':'base.css','/app.css':'app.css'};
 let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){

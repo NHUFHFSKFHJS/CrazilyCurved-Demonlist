@@ -38,6 +38,9 @@ function detailPage(rank){
 function detailedLevelEditor(id){
   let l=level(id)||{};
   modal('<h2>'+(id?'Edit level':'Add level')+'</h2><form id="levelForm">'+
+    (!id?'<section class="gdlImport"><div class="gdlImportHead"><b>Import from Global Demonlist</b><span class="sectionpill">Optional</span></div>'+
+      '<label class="fieldlabel" for="gdlSearch">Find a level</label><input class="forminput" id="gdlSearch" autocomplete="off" placeholder="Name, GD ID or demonlist.org link">'+
+      '<p class="hint" id="gdlMessage" role="status">Search by name, Geometry Dash ID or Demonlist link.</p><div id="gdlResults" class="gdlResults"></div></section>':'')+
     field('Rank','rank','number',l.rank||1,'min="1" max="100" required')+
     '<p class="hint">An occupied rank shifts the levels below it to make room.</p>'+
     field('Level name','levelName','text',l.name||'','required maxlength="100"')+
@@ -52,6 +55,7 @@ function detailedLevelEditor(id){
     field('List percent points','listPoints','number',l.list_points??'','min="0" step="0.01"')+
     '<label class="fieldlabel" for="levelDescription">Description</label><textarea id="levelDescription" maxlength="500">'+esc(l.description||'')+'</textarea>'+
     '<div class="actions"><button class="primary">Save level</button></div></form>');
+  if(!id)initGdlImport();
   $('levelForm').onsubmit=e=>{e.preventDefault();perform(async()=>{
     let val=id=>$(id).value.trim(),num=id=>val(id)===''?null:Number(val(id));
     if(val('videoUrl')&&!youtubeId(val('videoUrl')))throw Error('Use a valid YouTube verification URL.');

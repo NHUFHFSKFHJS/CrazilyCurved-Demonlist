@@ -6,17 +6,27 @@ async function pointerGet(path){
 }
 function pointerRangeSettings(){
   let number=id=>Number($(id).value);
-  return {from:number('pointerFrom'),to:number('pointerTo'),startRank:number('pointerRank'),
-    startPercent:number('pointerPercent'),startPoints:number('pointerPoints')};
+  return {from:number('pointerFrom'),to:number('pointerTo'),startRank:number('pointerRank'),startPoints:number('pointerPoints')};
 }
 function validatePointerSettings(s){
   let count=s.to-s.from+1;
   if(!Number.isInteger(s.from)||s.from<1||!Number.isInteger(s.to)||count<1||count>100||
      !Number.isInteger(s.startRank)||s.startRank<1||s.startRank+count-1>100||
-     !Number.isInteger(s.startPercent)||s.startPercent<1||s.startPercent>100||
      !Number.isFinite(s.startPoints)||s.startPoints<0)
     throw Error('Choose up to 100 consecutive levels that fit within ranks 1–100.');
-  if(s.startPercent-5*(count-1)<1)throw Error('This range would fall below 1%. Split it into smaller imports.');
+}
+function matchGdlPercents(entries,catalog){
+  let ids=new Map(),names=new Map();
+  for(let l of catalog){
+    if(l.ingame_id)ids.set(String(l.ingame_id),l);
+    let key=String(l.name||'').trim().toLowerCase();
+    if(!l.ingame_id&&key)names.set(key,names.has(key)?null:l);
+  }
+  return entries.map(e=>{
+    let match=ids.get(String(e.gd_id))||names.get(String(e.name).trim().toLowerCase());
+    let raw=match?.list_percent,pct=raw==null||raw===''?null:Number(raw);
+    return {...e,list_percent:Number.isInteger(pct)&&pct>=1&&pct<=100?pct:null};
+  });
 }
 async function fetchPointerRange(from,to,onProgress){
   let listed=await pointerGet('/listed/?after='+(from-1)+'&limit='+(to-from+1));
@@ -38,20 +48,23 @@ async function fetchPointerRange(from,to,onProgress){
   }));
 }
 function pointerImportDialog(){
-  modal('<h2>Import from Pointercrate</h2><p class="hint">Choose a source range and its starting position on your list. Review the preview before importing.</p>'+
+  modal('<h2>Import from Pointercrate</h2><p class="hint">Choose a Pointercrate range. List percentages come from matching Global Demonlist levels.</p>'+
     '<form id="pointerForm"><div class="pointerFields">'+
     field('Pointercrate from','pointerFrom','number',45,'min="1" required')+
     field('Pointercrate to','pointerTo','number',60,'min="1" required')+
     field('Your starting rank','pointerRank','number',45,'min="1" max="100" required')+
-    field('Starting list percent','pointerPercent','number',100,'min="1" max="100" required')+
     field('Starting points','pointerPoints','number',1000,'min="0" step="0.01" required')+'</div>'+
-    '<p class="hint">List percent decreases by 5 per level. Split ranges that would fall below 1%. Points decrease by 40, down to 0. Existing levels shift down to make room.</p>'+
+    '<p class="hint">Points decrease by 40, down to 0. Existing levels shift down to make room. Missing Global Demonlist percentages can be entered in the preview or left blank.</p>'+
     '<div class="actions"><button type="button" id="pointerPreviewButton">Preview range</button></div>'+
     '<p id="pointerMessage" class="hint" role="status" aria-live="polite">Press Import levels to load a preview, then confirm.</p><div id="pointerPreview" class="pointerPreview"></div>'+
     '<div class="actions"><button class="primary" id="pointerSubmit" type="submit">Import levels</button></div></form>');
   let entries=[],source='',request=0,loading=false,saving=false,form=$('pointerForm');
   let active=()=>form.isConnected&&$('modal').open;
   let sourceKey=s=>s.from+':'+s.to;
+  function updateMessage(){
+    let missing=entries.filter(e=>e.list_percent==null).length;
+    $('pointerMessage').textContent=entries.length+' levels ready. '+(missing?missing+' without a Global Demonlist percentage. ':'')+'Review and confirm.';
+  }
   function showPreview(){
     let s=pointerRangeSettings(),valid=true;
     try{validatePointerSettings(s)}catch(e){valid=false;$('pointerMessage').textContent=e.message}
@@ -62,20 +75,27 @@ function pointerImportDialog(){
     $('pointerPreviewButton').disabled=loading||saving;
     $('pointerPreview').innerHTML=matching&&valid?entries.map((e,i)=>
       '<div class="pointerRow"><span class="rank">#'+(s.startRank+i)+'</span><b>'+esc(e.name)+'</b>'+
-      '<span>'+Math.max(1,s.startPercent-5*i)+'%</span><small>'+points(Math.max(0,s.startPoints-40*i))+' pts</small></div>').join(''):'';
+      '<label class="pointerPercentLabel">List %<input type="number" min="1" max="100" step="1" data-pointer-percent="'+i+'" value="'+(e.list_percent??'')+'" placeholder="—" aria-label="List percent for '+esc(e.name)+'"></label>'+
+      '<small>'+points(Math.max(0,s.startPoints-40*i))+' pts</small></div>').join(''):'';
     if(duplicates.length)$('pointerMessage').textContent='A level is already on your list or has no GD ID. Choose a different range.';
-    else if(matching&&!valid)$('pointerMessage').textContent='Check the destination rank and import settings.';
-    else if(matching)$('pointerMessage').textContent=entries.length+' levels ready. Press Confirm import to save them.';
-    else if(!loading&&!saving)$('pointerMessage').textContent='Press Import levels to load a preview, then confirm.';
+    else if(matching&&valid)updateMessage();
+    else if(valid&&!loading&&!saving)$('pointerMessage').textContent='Press Import levels to load a preview, then confirm.';
   }
-  form.oninput=()=>{request++;loading=false;showPreview()};
+  form.oninput=e=>{
+    let index=e.target.dataset.pointerPercent;
+    if(index!==undefined){entries[Number(index)].list_percent=e.target.value===''?null:Number(e.target.value);updateMessage();return}
+    request++;loading=false;showPreview();
+  };
   async function loadPreview(){
     let s=pointerRangeSettings(),seq=++request;entries=[];source='';loading=true;showPreview();
     try{
-      validatePointerSettings(s);$('pointerMessage').textContent='Loading Pointercrate levels…';
-      let result=await fetchPointerRange(s.from,s.to,(n,total)=>{if(seq===request&&active())$('pointerMessage').textContent='Loading details '+n+' / '+total+'…'});
+      validatePointerSettings(s);$('pointerMessage').textContent='Loading Pointercrate and Global Demonlist…';
+      let [levels,catalog]=await Promise.all([
+        fetchPointerRange(s.from,s.to,(n,total)=>{if(seq===request&&active())$('pointerMessage').textContent='Loading Pointercrate details '+n+' / '+total+'…'}),
+        getGdlCatalog()
+      ]);
       if(seq!==request||!active())return;
-      entries=result;source=sourceKey(s);loading=false;showPreview();
+      entries=matchGdlPercents(levels,catalog);source=sourceKey(s);loading=false;showPreview();
     }catch(e){
       if(seq===request&&active()){loading=false;showPreview();$('pointerMessage').textContent='Could not load preview. '+e.message}
     }
@@ -87,14 +107,15 @@ function pointerImportDialog(){
     try{validatePointerSettings(s)}catch(err){$('pointerMessage').textContent=err.message;return}
     if(!entries.length||source!==sourceKey(s)){await loadPreview();return}
     if($('pointerSubmit').disabled)return;
+    if(entries.some(e=>e.list_percent!=null&&(!Number.isInteger(e.list_percent)||e.list_percent<1||e.list_percent>100))){
+      $('pointerMessage').textContent='List percentages must be blank or between 1 and 100.';return;
+    }
     saving=true;$('pointerSubmit').disabled=true;$('pointerSubmit').textContent='Importing…';$('pointerPreviewButton').disabled=true;
     $('pointerMessage').textContent='Importing levels…';
     try{
       await api('pointerImport',{entries,settings:s});$('modal').close();
       try{await refresh();toast('Pointercrate levels imported.')}catch{toast('Levels imported. Reload to see the updated list.')}
-    }catch(err){
-      saving=false;if(active()){showPreview();$('pointerMessage').textContent='Import failed. '+err.message}
-    }
+    }catch(err){saving=false;if(active()){showPreview();$('pointerMessage').textContent='Import failed. '+err.message}}
   };
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-pointer-import]'))pointerImportDialog()});

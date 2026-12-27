@@ -248,3 +248,8 @@ button,input,textarea,select{font-family:inherit}
 .pointerRow b{overflow-wrap:anywhere}
 .pointerRow small{color:#bdcce4;text-align:right}
 @media(max-width:480px){.pointerFields{grid-template-columns:1fr;gap:5px}.pointerRow{grid-template-columns:auto minmax(0,1fr) auto}.pointerRow small{grid-column:2 / 4}}
+
+.pointerRow{grid-template-columns:auto minmax(0,1fr) 72px auto}
+.pointerPercentLabel{margin:0;font-size:11px;color:#bdcce4}
+.pointerPercentLabel input{padding:5px 7px;width:100%;border-radius:7px;font-size:14px}
+@media(max-width:480px){.pointerRow{grid-template-columns:auto minmax(0,1fr) 66px}.pointerRow small{grid-column:2 / 4}}

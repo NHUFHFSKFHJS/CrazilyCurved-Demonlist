@@ -1,4 +1,4 @@
-CrazilyCurved Demonlist
+Crystal Demonlist
 
 Requirements: Node.js 18 or newer.
 

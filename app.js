@@ -23,10 +23,10 @@ function restoreLevelRoute(){
   readPageRoute();render();
 }
 function readPageRoute(){
-  let m=location.hash.match(/^#level\/(\d{1,3})$/),n=Number(m?.[1]);
+  let m=location.hash.match(/^#level\/(\d+)$/),n=Number(m?.[1]);
   let profile=location.hash.match(/^#profile\/(.+)$/);
   let simple=location.hash.slice(1);
-  page=m&&n>=1&&n<=100?'level':profile?'profile':['list','players','submit','admin'].includes(simple)?simple:'home';
+  page=m&&Number.isSafeInteger(n)&&n>=1?'level':profile?'profile':['list','players','submit','admin'].includes(simple)?simple:'home';
   profileId=page==='level'?String(n):profile?decodeURIComponent(profile[1]):'';
   detailTab='records';playingVideo=false;
 }
@@ -36,12 +36,12 @@ function field(label,id,type='text',value='',extra=''){return '<label class="fie
 function head(title,sub){return '<div class="pagehead"><h1>'+title+'</h1><div class="sub">'+sub+'</div></div>'}
 function toolbar(placeholder){return '<div class="toolbar"><button class="tool" data-action="filters" title="Filters" aria-label="Filters">☷</button><div class="search">⌕ <input id="search" placeholder="'+placeholder+'" value="'+esc(query)+'"></div>'+(page==='list'?'<div class="switch"><button data-view="list" class="'+(view==='list'?'on':'')+'" title="List view">☰</button><button data-view="grid" class="'+(view==='grid'?'on':'')+'" title="Grid view">⊞</button></div>':'')+'</div><div id="filterArea"></div>'}
 function thumb(l){return '<div class="thumb">'+(l?.thumbnail?'<img src="'+esc(l.thumbnail)+'" alt="" loading="lazy">':'◇')+'</div>'}
-function listPage(){let slots=Array.from({length:100},(_,i)=>({rank:i+1,...state.levels.find(l=>l.rank===i+1)}));
+function listPage(){let slots=[...Array.from({length:100},(_,i)=>({rank:i+1,...state.levels.find(l=>l.rank===i+1)})),...state.levels.filter(l=>l.rank>100).sort((a,b)=>a.rank-b.rank)];
 let html=toolbar('Search levels');
-for(let [start,end,label] of [[1,75,'Main list'],[76,100,'Extended list']]){
+for(let [start,end,label] of [[1,75,'Main list'],[76,100,'Extended list'],[101,Infinity,'Legacy list']]){
 let subset=slots.filter(l=>l.rank>=start&&l.rank<=end&&(!query||[l.name||'Empty slot',l.creator,l.verifier,l.rank].join(' ').toLowerCase().includes(query))&&(filter!=='completed'||(state.user&&best(state.user.id).some(r=>r.levelId===l.id))));
 if(!subset.length)continue;
-html+='<div class="section">'+label+' <span>#'+start+'–'+end+'</span></div><div class="cards '+(view==='grid'?'grid':'')+'">'+subset.map(l=>'<button class="card '+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'completed':'')+'" data-level="'+l.rank+'">'+thumb(l)+'<div class="info"><div class="heading"><span class="rank">#'+l.rank+'</span><span>'+esc(l.name||'Empty slot')+'</span></div><div class="meta">'+(l.name?esc(firstCreator(l.creator)||'Unknown creator')+(l.verifier?' <span class="metaDot">·</span> '+verifiedName(l.verifier):''):'Add level details')+'</div><span class="pts">'+(l.name?points(l.points)+' PTS':'— PTS')+'</span>'+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'<span class="completionTag">✓ Completed</span>':'')+'</div><span class="shine" aria-hidden="true"></span></button>').join('')+'</div>'}
+html+='<div class="section">'+label+' <span>#'+start+(end===Infinity?' onward':'–'+end)+'</span></div><div class="cards '+(view==='grid'?'grid':'')+'">'+subset.map(l=>'<button class="card '+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'completed':'')+'" data-level="'+l.rank+'">'+thumb(l)+'<div class="info"><div class="heading"><span class="rank">#'+l.rank+'</span><span>'+esc(l.name||'Empty slot')+'</span></div><div class="meta">'+(l.name?esc(firstCreator(l.creator)||'Unknown creator')+(l.verifier?' <span class="metaDot">·</span> '+verifiedName(l.verifier):''):'Add level details')+'</div><span class="pts">'+(l.name?points(l.points)+' PTS':'— PTS')+'</span>'+(state.user&&l.id&&best(state.user.id).some(r=>r.levelId===l.id)?'<span class="completionTag">✓ Completed</span>':'')+'</div><span class="shine" aria-hidden="true"></span></button>').join('')+'</div>'}
 return html||'<p class="hint">No matching levels.</p>'}
 function playerPage(){return polishedPlayerPage()}
 function profilePage(id){return polishedProfilePage(id)}
@@ -75,7 +75,7 @@ if(b.dataset.page)return go(b.dataset.page);
 if(b.dataset.profile)return go('profile',b.dataset.profile);
 if(b.dataset.view){view=b.dataset.view;return render()}
 if(b.dataset.level)return go('level',b.dataset.level);
-if(b.hasAttribute('data-edit-level')){let id=b.dataset.editLevel;levelEditor(id);if(!id&&b.dataset.rank)$('rank').value=b.dataset.rank;return}
+if(b.hasAttribute('data-edit-level')){let id=b.dataset.editLevel;levelEditor(id);if(!id&&b.dataset.rank){$('rank').value=b.dataset.rank;$('rank').dispatchEvent(new Event('input'))}return}
 if(b.dataset.review)return perform(async()=>{await api('review',{id:b.dataset.review,status:b.dataset.status,comment:$('comment-'+b.dataset.review).value});await refresh();toast('Review saved.')});
 switch(b.dataset.action){
 case 'close':return $('modal').close();

@@ -66,7 +66,7 @@ function initGdlImport(){
       let d=await gdlGet('/level/classic/get?ingame_id='+encodeURIComponent(id));
       if(seq!==sequence||!$('levelForm'))return;
       for(let [key,value] of Object.entries(gdlLevelFields(d)))if($(key))$(key).value=value;
-      if(Number($('levelPoints').value)===0&&Number.isFinite(Number(d.points)))$('levelPoints').value=Number(d.points);
+      $('levelPoints').value=crystalRankPoints(Number($('rank').value));
       results.innerHTML='';message.textContent='Imported '+d.name+'. Check your rank and points, then save.';
     }catch(err){if(seq===sequence)message.textContent=err.message}
     finally{b.disabled=false}

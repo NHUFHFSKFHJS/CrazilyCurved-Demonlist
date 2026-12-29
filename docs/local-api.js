@@ -49,10 +49,8 @@ async function localApi(route,b={}){
   d.records.push({id:crypto.randomUUID(),userId:u.id,levelId:b.levelId,progress:b.progress,video:b.video,notes:b.notes,status:'pending',comment:'',date:new Date().toISOString()});
  }else if(!u.admin)fail('Admin access required.');
  else if(route==='alignScores'){
-  let anchor=d.levels.find(l=>l.rank===20);
-  if(!anchor)fail('Rank #20 is required to align scores.');
-  for(let l of d.levels.filter(l=>l.rank>20)){
-   let score=Math.max(0,Number(anchor.points)-rankPointDrop(20,l.rank));
+  for(let l of d.levels){
+   let score=crystalRankPoints(l.rank);
    if(l.points!==score){l.points=score;(d.history??=[]).push({level_id:l.id,rank:l.rank,points:score,date:new Date().toISOString()})}
   }
  }else if(route==='review'){
@@ -65,10 +63,10 @@ async function localApi(route,b={}){
   (d.audit??=[]).unshift({record_id:r.id,actor_id:u.id,previous_status:r.status,new_status:'removed',reason,date:new Date().toISOString()});
   r.status='removed';r.comment=reason;
  }else if(route==='level'){
-  if(!Number.isInteger(b.rank)||b.rank<1||b.rank>100||!b.name||!Number.isFinite(b.points)||b.points<0)fail('Check level details.');
+  if(!Number.isInteger(b.rank)||b.rank<1||b.rank>2147483646||!b.name||!Number.isFinite(b.points)||b.points<0)fail('Check level details.');
   let moves=planRankChange(d.levels,b.rank,b.id);
-  for(let m of moves){let l=d.levels.find(x=>x.id===m.id);if(m.rank>l.rank)l.points=Math.max(0,l.points-rankPointDrop(l.rank,m.rank));l.rank=m.rank;(d.history??=[]).push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()})}
-  let x=d.levels.find(l=>l.id===b.id),l={id:x?.id||crypto.randomUUID(),rank:b.rank,name:String(b.name).slice(0,100),creator:String(b.creator||''),verifier:String(b.verifier||''),points:b.points,thumbnail:/^https:\/\//i.test(b.thumbnail||'')?b.thumbnail:'',
+  for(let m of moves){let l=d.levels.find(x=>x.id===m.id);l.points=crystalRankPoints(m.rank);l.rank=m.rank;(d.history??=[]).push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()})}
+  let x=d.levels.find(l=>l.id===b.id),l={id:x?.id||crypto.randomUUID(),rank:b.rank,name:String(b.name).slice(0,100),creator:String(b.creator||''),verifier:String(b.verifier||''),points:crystalRankPoints(b.rank),thumbnail:/^https:\/\//i.test(b.thumbnail||'')?b.thumbnail:'',
     gd_id:b.gd_id||'',copy_password:b.copy_password??x?.copy_password??'',duration:b.duration||'',object_count:b.object_count??x?.object_count??null,game_version:b.game_version||'',description:b.description||'',video_url:b.video_url||'',list_percent:b.list_percent??null,list_points:b.list_points??null};
   if(!x||x.rank!==l.rank||x.points!==l.points)(d.history??=[]).push({level_id:l.id,rank:l.rank,points:l.points,date:new Date().toISOString()});
   if(x)Object.assign(x,l);else d.levels.push(l);

@@ -1,4 +1,4 @@
-const {planRankChange,crystalRankPoints}=require('./rank-order.js');
+const {planRankChange,crystalRankPoints,placementEventsFromHistory}=require('./rank-order.js');
 const {applyPointerImport}=require('./pointer-import-core.js');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {COUNTRY_CODES}=require('./country-data.js');
@@ -29,7 +29,7 @@ let f=files[url.pathname];if(!f){res.writeHead(404);return res.end('Not found')}
 res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});return fs.createReadStream(path.join(dir,f)).pipe(res)}
 if(req.method==='GET'&&url.pathname==='/api/state'){
 let accepted=db.records.filter(r=>r.status==='accepted');
-return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],players:db.users.map(publicUser).map(({id,name,country,avatar_url})=>({id,name,country,avatar_url})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[],verifierLinks:db.verifierLinks||[]})}
+return send(res,200,{user:user?publicUser(user):null,levels:db.levels,history:db.history||[],placements:placementEventsFromHistory(db.history||[]),players:db.users.map(publicUser).map(({id,name,country,avatar_url})=>({id,name,country,avatar_url})),records:accepted,own:user?db.records.filter(r=>r.userId===user.id):[],pending:user?.admin?db.records:[],audit:user?.admin?(db.audit||[]):[],verifierLinks:db.verifierLinks||[]})}
 if(req.method!=='POST')fail('Method not allowed',405);
 if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Invalid origin',403);
 if(!req.headers['content-type']?.startsWith('application/json'))fail('JSON required',415);

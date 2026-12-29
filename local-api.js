@@ -21,7 +21,7 @@ async function localApi(route,b={}){
  let d=await loadDemo(),u=d.users.find(x=>x.id===d.current);
  let pub=x=>({id:x.id,name:x.name,admin:!!x.admin,country:x.country||null,avatar_url:x.avatar_url||null});
  let fail=m=>{throw Error(m)};
- if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[],verifierLinks:d.verifierLinks||[]};
+ if(route==='state')return {user:u?pub(u):null,levels:d.levels,history:d.history||[],placements:placementEventsFromHistory(d.history||[]),players:d.users.map(pub),records:d.records.filter(r=>r.status==='accepted'),own:d.records.filter(r=>r.userId===u?.id),pending:u?.admin?d.records:[],audit:u?.admin?(d.audit||[]):[],verifierLinks:d.verifierLinks||[]};
  if(route==='register'||route==='login'){
   let name=String(b.name||'').trim(),p=String(b.password||''),x=d.users.find(x=>x.name.toLowerCase()===name.toLowerCase());
   if(route==='register'){

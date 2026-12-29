@@ -43,12 +43,14 @@ async function supabaseApi(route,b={}){
     return {ok:true};
   }
   if(route==='state'){
-    let [levels,players,publicRecords,history,verifierLinks]=await Promise.all([
+    let [levels,players,publicRecords,history,verifierLinks,placements,newPlacements]=await Promise.all([
       req('/rest/v1/levels?select=*&order=rank.asc'),
       req('/rest/v1/profiles?select=id,name,admin,country,avatar_url'),
       req('/rest/v1/public_records?select=*'),
       req('/rest/v1/level_history?select=*&order=date.desc'),
-      req('/rest/v1/verifier_links?select=verifier_key,user_id')
+      req('/rest/v1/verifier_links?select=verifier_key,user_id'),
+      req('/rest/v1/level_placements?select=*&order=date.desc&limit=100'),
+      req('/rest/v1/level_placements?select=*&previous_rank=is.null&order=date.desc&limit=20')
     ]);
     let user=players.find(p=>p.id===sbSession?.user?.id)||null,own=[],pending=[],audit=[];
     if(user){
@@ -58,7 +60,7 @@ async function supabaseApi(route,b={}){
         audit=await req('/rest/v1/record_audit?select=*&order=date.desc&limit=50');
       }
     }
-    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,own,pending,audit,verifierLinks};
+    return {user,levels:levels.map(l=>({...l,points:Number(l.points)})),players,records:publicRecords.map(sbRecord),history,placements:[...newPlacements,...placements],own,pending,audit,verifierLinks};
   }
   if(!sbSession?.user?.id)throw Error('Sign in first.');
   if(route==='pointerImport'){

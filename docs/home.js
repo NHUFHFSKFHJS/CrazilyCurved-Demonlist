@@ -4,7 +4,7 @@ function homePage(){
     [(state.records||[]).length,'Accepted records','♜'],
     [state.levels.length,'Ranked demons','◇']
   ];
-  let seen=new Set(),changes=(state.history||[]).slice().sort((a,b)=>new Date(b.date)-new Date(a.date))
+  let seen=new Set(),changes=(state.placements||[]).slice().sort((a,b)=>new Date(b.date)-new Date(a.date))
     .filter(h=>{if(seen.has(h.level_id)||!level(h.level_id))return false;seen.add(h.level_id);return true}).slice(0,10);
   let rows=changes.map(h=>{
     let l=level(h.level_id),date=new Date(h.date),valid=!Number.isNaN(date.getTime());
@@ -12,8 +12,9 @@ function homePage(){
     let month=valid?date.toLocaleDateString(undefined,{month:'short'}):'';
     return '<button class="homeChange" data-level="'+l.rank+'">'+
       '<span class="homeDate"><b>'+esc(day)+'</b><small>'+esc(month)+'</small></span>'+
-      thumb(l)+'<span class="homeChangeInfo"><b>'+esc(l.name)+'</b><small>Placement updated · '+points(h.points)+' pts</small></span>'+
-      '<span class="homeRank">#'+l.rank+'</span></button>';
+      thumb(l)+'<span class="homeChangeInfo"><b>'+esc(l.name)+'</b><small>'+
+      (h.previous_rank==null?'New placement':'Moved from #'+Number(h.previous_rank))+' · '+points(l.points)+' pts</small></span>'+
+      '<span class="homeRank">#'+h.rank+'</span></button>';
   }).join('');
   return '<div class="homePage"><section class="homeHero">'+
     '<div class="homeEyebrow"><span>◇</span> GEOMETRY DASH COMMUNITY</div>'+

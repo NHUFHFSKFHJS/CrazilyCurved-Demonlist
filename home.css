@@ -39,3 +39,7 @@ main.homeMain{width:min(850px,calc(100% - 32px));margin:0 auto 64px;position:rel
   .homeChange{gap:8px}.homeChange .thumb{width:60px;height:38px}.homeRank{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){.homeActions button,.homeChange{transition:none}.homeActions button:hover,.homeChange:hover{transform:none}}
+
+.homeChangeEnd{display:flex;align-items:center;gap:16px;flex:none}
+.homeNewBadge{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:5px 9px;background:#704d70;color:#ffe0f5;font-size:12px;font-weight:800;white-space:nowrap;line-height:1.2}
+@media(max-width:520px){.homeChangeEnd{gap:7px}.homeNewBadge{font-size:10px;padding:4px 6px}}

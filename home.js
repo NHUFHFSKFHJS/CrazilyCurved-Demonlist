@@ -14,7 +14,8 @@ function homePage(){
       '<span class="homeDate"><b>'+esc(day)+'</b><small>'+esc(month)+'</small></span>'+
       thumb(l)+'<span class="homeChangeInfo"><b>'+esc(l.name)+'</b><small>'+
       (h.previous_rank==null?'New placement':'Moved from #'+Number(h.previous_rank))+' · '+points(l.points)+' pts</small></span>'+
-      '<span class="homeRank">#'+h.rank+'</span></button>';
+      '<span class="homeChangeEnd">'+(h.previous_rank==null?'<span class="homeNewBadge" aria-label="New placement">+ New</span>':'')+
+      '<span class="homeRank">#'+h.rank+'</span></span></button>';
   }).join('');
   return '<div class="homePage"><section class="homeHero">'+
     '<div class="homeEyebrow"><span>◇</span> GEOMETRY DASH COMMUNITY</div>'+

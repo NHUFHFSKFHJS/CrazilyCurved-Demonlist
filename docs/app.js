@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state={user:null,levels:[],players:[],records:[],own:[],pending:[]},page='list',profileId='',view='list',query='',filter='all',snow=true;
+let state={user:null,levels:[],players:[],records:[],own:[],pending:[]},page='home',profileId='',view='list',query='',filter='all',snow=true;
 const points=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const level=id=>state.levels.find(l=>l.id===id);
 const player=id=>state.players.find(p=>p.id===id);
@@ -14,14 +14,21 @@ let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3500)}
 function closeMenus(){document.querySelectorAll('.dropdown').forEach(m=>m.hidden=true);document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function go(p,id=''){
-  if(p==='level'){detailTab='records';playingVideo=false;history.pushState({page:p,id},'','#level/'+Number(id))}
-  else if(location.hash.startsWith('#level/'))history.pushState({page:p,id},'',location.pathname+location.search);
+  let hash=p==='home'?'':p==='level'?'#level/'+Number(id):p==='profile'?'#profile/'+encodeURIComponent(id):'#'+p;
+  if(p==='level'){detailTab='records';playingVideo=false}
+  if(location.hash!==hash)history.pushState({page:p,id},'',location.pathname+location.search+hash);
   page=p;profileId=id;query='';closeMenus();render();window.scrollTo({top:0,behavior:'smooth'})
 }
 function restoreLevelRoute(){
+  readPageRoute();render();
+}
+function readPageRoute(){
   let m=location.hash.match(/^#level\/(\d{1,3})$/),n=Number(m?.[1]);
-  page=m&&n>=1&&n<=100?'level':'list';profileId=page==='level'?String(n):'';
-  detailTab='records';playingVideo=false;render();
+  let profile=location.hash.match(/^#profile\/(.+)$/);
+  let simple=location.hash.slice(1);
+  page=m&&n>=1&&n<=100?'level':profile?'profile':['list','players','submit','admin'].includes(simple)?simple:'home';
+  profileId=page==='level'?String(n):profile?decodeURIComponent(profile[1]):'';
+  detailTab='records';playingVideo=false;
 }
 window.addEventListener('popstate',restoreLevelRoute);
 function modal(html){$('modal').className='';$('modal').innerHTML=html+'<div class="actions"><button data-action="close">Close</button></div>';if(!$('modal').open)$('modal').showModal()}
@@ -44,7 +51,7 @@ return '<div class="formbox">'+head('Submit Record','Share your achievement with
 function levelOptions(q){return state.levels.slice().sort((a,b)=>a.rank-b.rank).filter(l=>(l.name+' '+l.rank).toLowerCase().includes(q)).map(l=>'<option value="'+l.id+'">#'+l.rank+' · '+esc(l.name)+'</option>').join('')}
 function adminPage(){return polishedAdminPage()}
 function render(){let acct=$('account');acct.innerHTML=state.user?'<button class="accountTrigger" data-menu="user" aria-label="Account menu" aria-haspopup="true">'+accountAvatar(state.user)+esc(state.user.name)+downIcon()+'</button><div class="dropdown" id="user" hidden><button data-profile="'+state.user.id+'">View profile</button><button data-action="settings">Settings</button>'+(state.user.admin?'<button data-page="admin">Admin panel</button>':'')+'<button data-action="logout">Sign out</button></div>':'<button class="accountTrigger" data-action="login">'+accountIcon()+'Sign In</button>';
-let main=$('main');main.className=page==='profile'||page==='level'?'wide':'';main.innerHTML=page==='list'?listPage():page==='players'?playerPage():page==='profile'?profilePage(profileId):page==='level'?detailPage(profileId):page==='submit'?submitPage():page==='admin'?adminPage():'';
+let main=$('main');main.className=page==='home'?'homeMain':page==='profile'||page==='level'?'wide':'';main.innerHTML=page==='home'?homePage():page==='list'?listPage():page==='players'?playerPage():page==='profile'?profilePage(profileId):page==='level'?detailPage(profileId):page==='submit'?submitPage():page==='admin'?adminPage():'';
 
 if($('search'))$('search').oninput=e=>{let pos=e.target.selectionStart;query=e.target.value.toLowerCase();render();$('search')?.focus();$('search')?.setSelectionRange(pos,pos)};
 if($('levelSearch'))initLevelPicker();
@@ -143,7 +150,7 @@ function removeRecordDialog(id){
     await api('remove',{id,reason});$('modal').close();await refresh();toast('Record removed from the list.');
   })};
 }
-let initialRoute=location.hash.match(/^#level\/(\d{1,3})$/);if(initialRoute&&Number(initialRoute[1])>=1&&Number(initialRoute[1])<=100){page='level';profileId=initialRoute[1]}
+readPageRoute();
 drawSnow();refresh().catch(()=>toast('Could not connect to the server.'));
 // Keep the full creator credit in storage while showing the first name on cards.
 function firstCreator(credit){

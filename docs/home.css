@@ -1,0 +1,41 @@
+body:has(.homePage):before{
+  background:linear-gradient(112deg,transparent 0 10%,#a4b7e908 10% 16%,transparent 16% 100%),
+    linear-gradient(24deg,transparent 0 53%,#98add707 53% 68%,transparent 68%),
+    radial-gradient(ellipse at 50% 0%,#829ac51c,transparent 55%);
+}
+main.homeMain{width:min(850px,calc(100% - 32px));margin:0 auto 64px;position:relative;z-index:1}
+.homeHero{text-align:center;padding:clamp(48px,8vh,100px) 0 54px}
+.homeEyebrow{color:#aebfdf;font-size:11px;font-weight:800;letter-spacing:.16em;display:flex;align-items:center;justify-content:center;gap:8px}
+.homeEyebrow span{font-size:20px;color:#c7d8ff}
+.homeHero h1{font-size:clamp(40px,7vw,66px);letter-spacing:-.065em;line-height:1.08;margin:12px 0;color:#f6f8ff}
+.homeHero>p{font-size:clamp(15px,2.2vw,19px);line-height:1.55;color:#c1c8d8;margin:0 auto;max-width:520px}
+.homeStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:680px;margin:30px auto 0;padding:21px 12px;background:linear-gradient(145deg,#282d38dd,#1e222be8)}
+.homeStats>div{display:grid;gap:5px;align-content:center}
+.homeStats>div+div{border-left:1px solid #a9b9da33}
+.homeStats strong{font-size:clamp(22px,4vw,32px);line-height:1.1;letter-spacing:-.045em}
+.homeStats span{font-size:clamp(11px,1.6vw,14px);color:#c1cbe0;font-weight:700}
+.homeStats i{font-style:normal;color:#a9bee9}
+.homeActions{display:flex;justify-content:center;gap:12px;margin-top:28px;flex-wrap:wrap}
+.homeActions button{border:1px solid #8394b44a;border-radius:30px;padding:13px 25px;font-weight:800;background:linear-gradient(135deg,#46516a,#333d52);transition:transform .2s,box-shadow .2s}
+.homeActions button.primary{background:#d0dfff;color:#273c66}
+.homeActions button:hover,.homeChange:hover{transform:translateY(-2px);box-shadow:0 5px 18px #98b7ff26}
+.homeChanges{padding:0;max-width:820px;margin:auto}
+.homeChangesHead{display:flex;align-items:center;gap:15px;padding:22px 24px;border-bottom:1px solid #535d704d;background:#aabfe509}
+.homeHistoryIcon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;background:#6a4969;color:#ffdcf3;font-size:24px}
+.homeChangesHead h2{margin:0;font-size:21px;letter-spacing:-.03em}
+.homeChangesHead p{margin:4px 0 0;color:#b6c1d5;font-size:14px}
+.homeChangeList{padding:12px 20px;display:grid;gap:4px}
+.homeChange{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:9px 6px;transition:transform .2s,background .2s,box-shadow .2s}
+.homeChange:hover{background:#a8bfff12}
+.homeDate{min-width:35px;text-align:center;display:grid;line-height:1.15;color:#c7d2e9}
+.homeDate b{font-size:20px;color:#f3f6ff}.homeDate small{font-size:11px}
+.homeChange .thumb{width:96px;height:54px;flex:none}
+.homeChangeInfo{display:grid;gap:3px;flex:1;min-width:0}
+.homeChangeInfo b{overflow-wrap:anywhere}.homeChangeInfo small{font-size:12px;color:#b5bfd4}
+.homeRank{font-weight:850;font-size:18px;color:#d4e1ff}
+@media(max-width:520px){
+  .homeHero{padding:38px 0 32px}.homeStats{padding:15px 4px;margin-top:20px}
+  .homeChangesHead{padding:16px;gap:10px}.homeChangeList{padding:8px 10px}
+  .homeChange{gap:8px}.homeChange .thumb{width:60px;height:38px}.homeRank{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.homeActions button,.homeChange{transition:none}.homeActions button:hover,.homeChange:hover{transform:none}}
